@@ -1,0 +1,64 @@
+{
+  "version": 2,
+  "updatedAt": "2026-12-06T00:00:00.000Z",
+  "settings": {
+    "monthlyBudget": 400000,
+    "insuranceDays": 30,
+    "inspectionDays": 45,
+    "dateDays": 30,
+    "mileagePct": 80,
+    "urgentPct": 95,
+    "notify": false
+  },
+  "vehicles": [
+    {
+      "id": "veh_1",
+      "name": "그랜저 GN7 하이브리드",
+      "plate": "128가 4920",
+      "year": 2024,
+      "fuelType": "하이브리드",
+      "odometer": 35720,
+      "color": "#4f46e5",
+      "insuranceExpiry": "2026-12-26",
+      "inspectionDate": "2028-04-15"
+    },
+    {
+      "id": "veh_2",
+      "name": "카니발 4세대 페이스리프트",
+      "plate": "345나 8812",
+      "year": 2025,
+      "fuelType": "가솔린",
+      "odometer": 17250,
+      "color": "#10b981",
+      "insuranceExpiry": "2027-06-18",
+      "inspectionDate": "2029-06-18"
+    }
+  ],
+  "expenses": [
+    { "id": "exp_01", "vehicleId": "veh_1", "date": "2026-07-08", "category": "주유/충전", "amount": 68000, "odometer": 32100, "fuelAmount": 41.2, "full": true, "memo": "GS칼텍스 출퇴근 주유" },
+    { "id": "exp_02", "vehicleId": "veh_2", "date": "2026-07-19", "category": "주유/충전", "amount": 96000, "odometer": 15200, "fuelAmount": 56.5, "full": true, "memo": "여름 휴가 장거리 주유" },
+    { "id": "exp_03", "vehicleId": "veh_2", "date": "2026-07-24", "category": "통행/주차", "amount": 34500, "odometer": 15300, "fuelAmount": 0, "full": true, "memo": "영동고속도로 하이패스 및 리조트 주차" },
+    { "id": "exp_04", "vehicleId": "veh_1", "date": "2026-08-05", "category": "주유/충전", "amount": 71000, "odometer": 32780, "fuelAmount": 43.0, "full": true, "memo": "SK에너지 셀프주유" },
+    { "id": "exp_05", "vehicleId": "veh_2", "date": "2026-08-14", "category": "세차/관리", "amount": 45000, "odometer": 15450, "fuelAmount": 0, "full": true, "memo": "휴가 복귀 후 실내외 스팀세차" },
+    { "id": "exp_06", "vehicleId": "veh_1", "date": "2026-08-22", "category": "정비/수리", "amount": 115000, "odometer": 33100, "fuelAmount": 0, "full": true, "memo": "에어컨 항균필터 및 와이퍼 교체" },
+    { "id": "exp_07", "vehicleId": "veh_1", "date": "2026-09-10", "category": "주유/충전", "amount": 69500, "odometer": 33470, "fuelAmount": 42.1, "full": true, "memo": "현대오일뱅크 가득 주유" },
+    { "id": "exp_08", "vehicleId": "veh_2", "date": "2026-09-18", "category": "주유/충전", "amount": 89000, "odometer": 15660, "fuelAmount": 53.0, "full": true, "memo": "추석 귀성길 주유" },
+    { "id": "exp_09", "vehicleId": "veh_2", "date": "2026-09-27", "category": "정비/수리", "amount": 165000, "odometer": 15700, "fuelAmount": 0, "full": true, "memo": "합성 엔진오일 세트 교환" },
+    { "id": "exp_10", "vehicleId": "veh_1", "date": "2026-10-06", "category": "주유/충전", "amount": 72000, "odometer": 34150, "fuelAmount": 43.6, "full": true, "memo": "출퇴근 정기 주유" },
+    { "id": "exp_11", "vehicleId": "veh_2", "date": "2026-10-15", "category": "주유/충전", "amount": 84000, "odometer": 16100, "fuelAmount": 50.2, "full": true, "memo": "주말 가족 나들이 주유" },
+    { "id": "exp_12", "vehicleId": "veh_1", "date": "2026-10-25", "category": "세차/관리", "amount": 32000, "odometer": 34500, "fuelAmount": 0, "full": true, "memo": "손세차 및 발수코팅" },
+    { "id": "exp_13", "vehicleId": "veh_1", "date": "2026-11-04", "category": "주유/충전", "amount": 74000, "odometer": 34850, "fuelAmount": 44.8, "full": true, "memo": "GS칼텍스 주유" },
+    { "id": "exp_14", "vehicleId": "veh_2", "date": "2026-11-12", "category": "보험/세금", "amount": 245000, "odometer": 16400, "fuelAmount": 0, "full": true, "memo": "하반기 자동차세 납부" },
+    { "id": "exp_15", "vehicleId": "veh_2", "date": "2026-11-21", "category": "주유/충전", "amount": 91000, "odometer": 16560, "fuelAmount": 54.5, "full": true, "memo": "가득 주유" },
+    { "id": "exp_16", "vehicleId": "veh_1", "date": "2026-11-28", "category": "통행/주차", "amount": 42000, "odometer": 35200, "fuelAmount": 0, "full": true, "memo": "월간 하이패스 자동충전" },
+    { "id": "exp_17", "vehicleId": "veh_1", "date": "2026-12-01", "category": "주유/충전", "amount": 70500, "odometer": 35510, "fuelAmount": 42.5, "full": true, "memo": "12월 첫 주유" },
+    { "id": "exp_18", "vehicleId": "veh_2", "date": "2026-12-04", "category": "주유/충전", "amount": 88000, "odometer": 17000, "fuelAmount": 52.8, "full": true, "memo": "겨울철 대비 주유" },
+    { "id": "exp_19", "vehicleId": "veh_1", "date": "2026-12-05", "category": "보험/세금", "amount": 218000, "odometer": 35600, "fuelAmount": 0, "full": true, "memo": "자동차세 연납/분납 정산" }
+  ],
+  "maintenances": [
+    { "id": "mnt_1", "vehicleId": "veh_1", "itemName": "엔진오일 및 오일필터", "type": "mileage", "lastMileage": 29000, "intervalMileage": 10000, "dueDate": "", "memo": "0W-20 하이브리드 전용 합성유" },
+    { "id": "mnt_2", "vehicleId": "veh_1", "itemName": "타이어 위치교환 및 얼라인먼트", "type": "mileage", "lastMileage": 18000, "intervalMileage": 20000, "dueDate": "", "memo": "편마모 점검 필수" },
+    { "id": "mnt_3", "vehicleId": "veh_2", "itemName": "엔진오일 및 필터 교환", "type": "mileage", "lastMileage": 15700, "intervalMileage": 8000, "dueDate": "", "memo": "가솔린 3.5 순정 합성유" },
+    { "id": "mnt_4", "vehicleId": "veh_2", "itemName": "에어컨 / 히터 캐빈 필터", "type": "date", "lastMileage": 0, "intervalMileage": 0, "dueDate": "2026-12-20", "memo": "겨울철 히터 가동 전 미세먼지 필터 교체" }
+  ]
+}

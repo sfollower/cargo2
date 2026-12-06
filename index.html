@@ -1,0 +1,1618 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="AutoFleet" />
+  <title>AutoFleet Pro - 다차량 통합 스마트 관리 시스템</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+
+  <script>
+    tailwind.config = { theme: { extend: { fontFamily: { sans: ['"Noto Sans KR"', 'Inter', 'sans-serif'] } } } }
+  </script>
+
+  <style>
+    html { -webkit-text-size-adjust: 100%; }
+    body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
+    .no-scrollbar { scrollbar-width: none; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+
+    /* 바텀시트 (모바일) / 중앙 모달 (PC) */
+    .sheet-overlay { position: fixed; inset: 0; z-index: 50; background: rgba(15,23,42,.5); display: flex; align-items: flex-end; justify-content: center; }
+    .sheet-overlay.hidden { display: none; }
+    @media (min-width: 640px) { .sheet-overlay { align-items: center; padding: 1rem; } }
+    .sheet { background: #fff; width: 100%; max-width: 28rem; max-height: 92vh; max-height: 92dvh; overflow-y: auto; -webkit-overflow-scrolling: touch;
+             border-radius: 1.5rem 1.5rem 0 0; padding: 1.1rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom));
+             box-shadow: 0 -10px 40px rgba(15,23,42,.25); animation: slideUp .22s ease-out; }
+    @media (min-width: 640px) { .sheet { border-radius: 1rem; } }
+    .sheet-grip { width: 40px; height: 4px; border-radius: 999px; background: #e2e8f0; margin: 0 auto .75rem; }
+    @media (min-width: 640px) { .sheet-grip { display: none; } }
+    @keyframes slideUp { from { transform: translateY(28px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+    /* 폼 요소 (iOS 자동 확대 방지: 16px) */
+    .lbl { display: block; font-size: .75rem; font-weight: 600; color: #334155; margin-bottom: .25rem; }
+    .inp { width: 100%; min-height: 44px; padding: .55rem .85rem; border: 1px solid #e2e8f0; border-radius: .75rem; background: #fff; outline: none; font-size: 16px; }
+    .inp:focus { box-shadow: 0 0 0 2px #6366f1; border-color: transparent; }
+    .btn { min-height: 44px; padding: 0 1.1rem; border-radius: .75rem; font-size: .8rem; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: .4rem; transition: background .15s; }
+    .btn-primary { background: #4f46e5; color: #fff; }
+    .btn-primary:active { background: #4338ca; }
+    .btn-ghost { background: transparent; color: #475569; }
+    .btn-ghost:active { background: #f1f5f9; }
+    .btn-soft { background: #f1f5f9; color: #334155; }
+    .btn-soft:active { background: #e2e8f0; }
+    .btn-danger { background: #fff1f2; color: #e11d48; }
+    .chip { padding: .4rem .8rem; border-radius: .6rem; font-size: .75rem; font-weight: 500; background: #f1f5f9; color: #475569; white-space: nowrap; flex-shrink: 0; }
+    .chip.on { background: #0f172a; color: #fff; font-weight: 600; }
+    .cat-chip { padding: .5rem .75rem; border-radius: .75rem; font-size: .75rem; font-weight: 600; border: 1px solid #e2e8f0; color: #475569; background: #fff; display: inline-flex; align-items: center; gap: .35rem; }
+    .cat-chip.on { color: #fff; border-color: transparent; }
+    .card { background: #fff; border: 1px solid rgba(226,232,240,.85); border-radius: 1rem; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+    .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+    .tabular { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased">
+
+  <div id="boot-splash" class="fixed inset-0 z-[60] bg-slate-900 text-white flex flex-col items-center justify-center gap-3">
+    <div class="w-14 h-14 rounded-2xl bg-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-500/40"><i class="fa-solid fa-car-side text-2xl"></i></div>
+    <div class="text-sm text-slate-300"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>데이터 불러오는 중…</div>
+  </div>
+
+  <div id="lock-screen" class="hidden fixed inset-0 z-[80] bg-slate-900 text-white flex flex-col items-center justify-center px-6">
+    <div class="w-16 h-16 rounded-2xl bg-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-500/40 mb-5"><i class="fa-solid fa-lock text-2xl"></i></div>
+    <h2 class="text-lg font-bold">AutoFleet 잠금</h2>
+    <p class="text-xs text-slate-400 mt-1 mb-5">암호화된 데이터를 열려면 암호를 입력하세요</p>
+    <form id="lock-form" class="w-full max-w-xs space-y-3" autocomplete="off">
+      <input id="lock-input" type="password" autocomplete="current-password" placeholder="암호" class="inp text-center tracking-widest" style="background:#1e293b;border-color:#334155;color:#fff" />
+      <p id="lock-error" class="text-xs text-rose-400 text-center min-h-[1rem]"></p>
+      <button type="submit" id="lock-btn" class="btn btn-primary w-full">잠금 해제</button>
+    </form>
+  </div>
+
+  <div class="min-h-screen flex flex-col lg:flex-row">
+
+    <!-- Desktop Sidebar -->
+    <aside class="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-slate-900 text-white z-30">
+      <div class="flex items-center gap-3 px-6 h-16 border-b border-slate-800">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-500/30"><i class="fa-solid fa-car-side text-white text-base"></i></div>
+        <div><span class="font-bold text-lg tracking-tight">AutoFleet</span><span class="text-xs font-semibold bg-indigo-500/20 text-indigo-300 px-1.5 py-0.5 rounded ml-1">PRO</span></div>
+      </div>
+      <nav class="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto">
+        <button onclick="switchTab('dashboard')" data-nav="dashboard" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium"><i class="fa-solid fa-chart-pie w-5 text-center"></i><span>통합 대시보드</span></button>
+        <button onclick="switchTab('vehicles')" data-nav="vehicles" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium"><i class="fa-solid fa-warehouse w-5 text-center"></i><span>보유 차량 관리</span><span id="sidebar-car-count" class="ml-auto text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded-full">0</span></button>
+        <button onclick="switchTab('expenses')" data-nav="expenses" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium"><i class="fa-solid fa-receipt w-5 text-center"></i><span>지출 및 주유 내역</span></button>
+        <button onclick="switchTab('maintenance')" data-nav="maintenance" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium"><i class="fa-solid fa-bell w-5 text-center"></i><span>소모품 및 알람 센터</span><span id="sidebar-alert-badge" class="ml-auto text-xs bg-rose-500 text-white font-bold px-2 py-0.5 rounded-full hidden">0</span></button>
+      </nav>
+      <div class="p-4 border-t border-slate-800 space-y-2">
+        <button onclick="openSettings()" class="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 transition"><i class="fa-solid fa-gear text-indigo-400"></i><span>설정 · 데이터 저장</span></button>
+        <button onclick="triggerTestAlarm()" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-medium bg-slate-800/60 hover:bg-slate-800 text-slate-400 transition"><i class="fa-solid fa-volume-high"></i><span>알람 사운드 테스트</span></button>
+      </div>
+    </aside>
+
+    <!-- Mobile Header -->
+    <header class="lg:hidden sticky top-0 z-30 bg-slate-900 text-white px-3 h-14 flex items-center justify-between shadow-md">
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center"><i class="fa-solid fa-car-side text-white text-sm"></i></div>
+        <span class="font-bold text-base">AutoFleet</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="openSettings()" class="sync-chip"></button>
+        <button onclick="toggleNotificationDrawer()" class="relative w-10 h-10 rounded-xl bg-slate-800 text-slate-200 flex items-center justify-center" aria-label="알람">
+          <i class="fa-solid fa-bell"></i>
+          <span id="mobile-bell-badge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-[10px] font-bold flex items-center justify-center">0</span>
+        </button>
+        <button onclick="openSettings()" class="w-10 h-10 rounded-xl bg-slate-800 text-slate-200 flex items-center justify-center" aria-label="설정"><i class="fa-solid fa-gear"></i></button>
+      </div>
+    </header>
+
+    <!-- Mobile Bottom Nav -->
+    <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 grid grid-cols-4 shadow-lg" style="height: calc(4rem + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom);">
+      <button onclick="switchTab('dashboard')" data-nav="dashboard" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 text-xs"><i class="fa-solid fa-chart-pie text-lg"></i><span>대시보드</span></button>
+      <button onclick="switchTab('vehicles')" data-nav="vehicles" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 text-xs"><i class="fa-solid fa-warehouse text-lg"></i><span>내 차고</span></button>
+      <button onclick="switchTab('expenses')" data-nav="expenses" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 text-xs"><i class="fa-solid fa-receipt text-lg"></i><span>지출내역</span></button>
+      <button onclick="switchTab('maintenance')" data-nav="maintenance" class="mobile-nav-btn relative flex flex-col items-center justify-center gap-1 text-xs"><i class="fa-solid fa-bell text-lg"></i><span>알람/정비</span><span id="mobile-nav-badge" class="hidden absolute top-2 right-6 w-2 h-2 rounded-full bg-rose-500"></span></button>
+    </nav>
+
+    <!-- 플로팅 버튼 (탭에 따라 동작 변경) -->
+    <button id="fab" onclick="fabAction()" class="lg:hidden fixed right-4 z-30 w-14 h-14 rounded-full bg-indigo-600 text-white shadow-lg shadow-indigo-600/40 flex items-center justify-center text-xl active:scale-95 transition"
+            style="bottom: calc(4rem + env(safe-area-inset-bottom) + 14px)" aria-label="추가"><i class="fa-solid fa-plus"></i></button>
+
+    <!-- Main -->
+    <main class="flex-1 lg:pl-64 pb-28 lg:pb-10 min-w-0">
+
+      <div class="sticky top-14 lg:top-0 z-20 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-3 sm:px-8 py-2.5">
+        <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar min-w-0" id="vehicle-filter-container"></div>
+          <div class="hidden lg:flex items-center gap-3 shrink-0">
+            <button onclick="openVehicleModal()" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:border-slate-300 bg-white text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition"><i class="fa-solid fa-car text-slate-500"></i><span>차량 추가</span></button>
+            <button onclick="openExpenseModal()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 transition"><i class="fa-solid fa-plus"></i><span>지출/주유 기록</span></button>
+            <button onclick="openSettings()" class="sync-chip"></button>
+            <button onclick="toggleNotificationDrawer()" class="relative p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 transition" title="알람 센터">
+              <i class="fa-solid fa-bell text-sm"></i>
+              <span id="desktop-bell-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-rose-500 text-white text-[11px] font-bold flex items-center justify-center">0</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="max-w-7xl mx-auto px-3 sm:px-8 py-4 sm:py-6">
+
+        <!-- TAB 1: DASHBOARD -->
+        <section id="view-dashboard" class="space-y-4 sm:space-y-6">
+
+          <div id="dashboard-empty" class="hidden card p-6 text-center">
+            <div class="w-12 h-12 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-3"><i class="fa-solid fa-car"></i></div>
+            <p class="text-sm font-bold text-slate-800">등록된 차량이 없습니다</p>
+            <p class="text-xs text-slate-500 mt-1">차량을 먼저 등록하면 지출·연비·알람이 자동으로 집계됩니다.</p>
+            <button onclick="openVehicleModal()" class="btn btn-primary mt-4"><i class="fa-solid fa-plus"></i> 첫 차량 등록하기</button>
+          </div>
+
+          <div id="dashboard-alert-banner" class="hidden bg-gradient-to-r from-rose-50 via-amber-50 to-white border border-rose-200/80 rounded-2xl p-3.5 sm:p-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex items-start sm:items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0 animate-pulse"><i class="fa-solid fa-triangle-exclamation text-lg"></i></div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-[11px] font-bold tracking-wider text-rose-600 bg-rose-100 px-2 py-0.5 rounded-md">점검 및 만기 알람</span>
+                    <span id="banner-alert-count" class="text-xs font-semibold text-slate-500"></span>
+                  </div>
+                  <p id="banner-alert-text" class="text-sm font-semibold text-slate-800 mt-1 break-keep"></p>
+                </div>
+              </div>
+              <button onclick="toggleNotificationDrawer()" class="btn bg-rose-600 text-white self-end sm:self-center shrink-0 !min-h-[40px]">알람 확인 <i class="fa-solid fa-arrow-right"></i></button>
+            </div>
+          </div>
+
+          <!-- KPI -->
+          <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+            <div class="card p-4 sm:p-5">
+              <div class="flex items-center justify-between"><span class="text-[11px] sm:text-xs font-semibold text-slate-500">누적 총 지출</span><div class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center"><i class="fa-solid fa-won-sign text-xs"></i></div></div>
+              <div id="kpi-total-expense" class="mt-2 text-lg sm:text-2xl font-bold text-slate-900 tabular break-keep">0원</div>
+              <p id="kpi-monthly-avg" class="text-[11px] sm:text-xs text-slate-500 mt-1"></p>
+            </div>
+            <div class="card p-4 sm:p-5">
+              <div class="flex items-center justify-between"><span class="text-[11px] sm:text-xs font-semibold text-slate-500">이번 달 지출</span><div class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-calendar-check text-xs"></i></div></div>
+              <div id="kpi-current-month" class="mt-2 text-lg sm:text-2xl font-bold text-slate-900 tabular break-keep">0원</div>
+              <div id="kpi-budget-wrap" class="hidden mt-1.5"><div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden"><div id="kpi-budget-bar" class="h-full rounded-full bg-emerald-500 transition-all duration-500" style="width:0%"></div></div></div>
+              <p id="kpi-month-diff" class="text-[11px] sm:text-xs text-slate-500 mt-1"></p>
+            </div>
+            <div class="card p-4 sm:p-5">
+              <div class="flex items-center justify-between"><span class="text-[11px] sm:text-xs font-semibold text-slate-500">총 누적 주행거리</span><div class="w-7 h-7 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center"><i class="fa-solid fa-road text-xs"></i></div></div>
+              <div id="kpi-total-odometer" class="mt-2 text-lg sm:text-2xl font-bold text-slate-900 tabular">0 km</div>
+              <p id="kpi-vehicle-summary" class="text-[11px] sm:text-xs text-slate-500 mt-1"></p>
+            </div>
+            <div class="card p-4 sm:p-5">
+              <div class="flex items-center justify-between"><span class="text-[11px] sm:text-xs font-semibold text-slate-500">평균 실연비 / 전비</span><div class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center"><i class="fa-solid fa-gas-pump text-xs"></i></div></div>
+              <div id="kpi-avg-efficiency" class="mt-2 text-lg sm:text-2xl font-bold text-slate-900 tabular break-keep">-</div>
+              <p id="kpi-fuel-spend" class="text-[11px] sm:text-xs text-slate-500 mt-1"></p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
+            <div class="lg:col-span-2 card p-4 sm:p-6 flex flex-col">
+              <div class="mb-3">
+                <h2 class="text-base font-bold text-slate-900">월별 차량 지출 추이 (최근 6개월)</h2>
+                <p class="text-xs text-slate-500">막대를 터치하면 금액이 표시됩니다</p>
+                <div id="legend-monthly-chart" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs mt-2"></div>
+              </div>
+              <div id="chart-monthly-trend" class="w-full h-60 sm:h-72 relative"></div>
+            </div>
+            <div class="card p-4 sm:p-6 flex flex-col">
+              <div class="mb-3"><h2 class="text-base font-bold text-slate-900">항목별 지출 비중</h2><p class="text-xs text-slate-500">주유, 정비, 보험 등 카테고리 비율</p></div>
+              <div id="chart-category-donut" class="w-full h-52 relative flex items-center justify-center"></div>
+              <div id="legend-category-donut" class="grid grid-cols-2 gap-x-3 gap-y-1.5 mt-3 text-xs"></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+            <div class="card p-4 sm:p-6 flex flex-col">
+              <div class="mb-3"><h2 class="text-base font-bold text-slate-900">차량별 총 지출액 비교</h2><p class="text-xs text-slate-500">보유 차량 간 누적 지출 비교</p></div>
+              <div id="chart-vehicle-compare" class="w-full relative"></div>
+            </div>
+            <div class="card p-4 sm:p-6 flex flex-col">
+              <div class="mb-3"><h2 class="text-base font-bold text-slate-900">차량별 실연비(전비) 추이</h2><p class="text-xs text-slate-500">가득 주유 기록 사이의 구간 연비</p></div>
+              <div id="chart-fuel-efficiency" class="w-full h-60 relative"></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+            <div class="card p-4 sm:p-6">
+              <div class="flex items-center justify-between mb-2"><h2 class="text-base font-bold text-slate-900">최근 지출 내역</h2><button onclick="switchTab('expenses')" class="text-xs font-semibold text-indigo-600">전체보기 &rarr;</button></div>
+              <div id="dashboard-recent-expenses" class="divide-y divide-slate-100"></div>
+            </div>
+            <div class="card p-4 sm:p-6">
+              <div class="flex items-center justify-between mb-3"><h2 class="text-base font-bold text-slate-900">소모품 · 만기 상태</h2><button onclick="switchTab('maintenance')" class="text-xs font-semibold text-indigo-600">알람 관리 &rarr;</button></div>
+              <div id="dashboard-maintenance-preview" class="space-y-3"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: VEHICLES -->
+        <section id="view-vehicles" class="hidden space-y-4 sm:space-y-6">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <h1 class="text-lg sm:text-xl font-bold text-slate-900">내 차고</h1>
+              <p class="text-xs sm:text-sm text-slate-500 mt-0.5">차량별 주행거리·보험 만기·정기검사일을 관리하세요.</p>
+            </div>
+            <button onclick="openVehicleModal()" class="btn btn-primary hidden sm:inline-flex"><i class="fa-solid fa-plus"></i> 새 차량 등록</button>
+          </div>
+          <div id="vehicles-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6"></div>
+        </section>
+
+        <!-- TAB 3: EXPENSES -->
+        <section id="view-expenses" class="hidden space-y-3 sm:space-y-4">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <h1 class="text-lg sm:text-xl font-bold text-slate-900">지출 및 주유 기록부</h1>
+              <p class="text-xs sm:text-sm text-slate-500 mt-0.5">항목을 누르면 수정·삭제할 수 있습니다.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="exportCSV()" class="btn btn-soft !min-h-[40px]" title="현재 조건의 내역을 엑셀용 CSV로 저장"><i class="fa-solid fa-file-csv"></i><span class="hidden sm:inline">CSV</span></button>
+              <button onclick="openExpenseModal()" class="btn btn-primary hidden sm:inline-flex"><i class="fa-solid fa-plus"></i> 지출 추가</button>
+            </div>
+          </div>
+
+          <div class="card p-3 space-y-2.5">
+            <div class="flex gap-1.5 overflow-x-auto no-scrollbar" id="expense-period-filters"></div>
+            <div class="flex gap-1.5 overflow-x-auto no-scrollbar" id="expense-category-filters"></div>
+            <div class="relative">
+              <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+              <input type="search" id="expense-search-input" oninput="renderExpensesView()" placeholder="메모, 주유소, 정비명 검색..." class="inp !pl-9 !min-h-[40px] !py-1.5 bg-slate-50" />
+            </div>
+          </div>
+
+          <div class="bg-indigo-50/70 border border-indigo-100 rounded-xl px-4 py-2.5 flex items-center justify-between text-xs sm:text-sm">
+            <span class="text-slate-600 font-medium">조회 <strong id="filtered-expense-count" class="text-slate-900">0건</strong></span>
+            <span class="text-slate-600 font-medium">합계 <strong id="filtered-expense-sum" class="text-indigo-700 text-base font-bold tabular">0원</strong></span>
+          </div>
+
+          <div id="expenses-list" class="space-y-3"></div>
+          <div id="expenses-empty-state" class="hidden card py-12 text-center">
+            <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3"><i class="fa-solid fa-receipt text-lg"></i></div>
+            <p class="text-sm font-semibold text-slate-700">조건에 맞는 지출 내역이 없습니다.</p>
+            <p class="text-xs text-slate-500 mt-1">아래 + 버튼으로 기록을 시작해보세요.</p>
+          </div>
+        </section>
+
+        <!-- TAB 4: MAINTENANCE -->
+        <section id="view-maintenance" class="hidden space-y-4 sm:space-y-6">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <h1 class="text-lg sm:text-xl font-bold text-slate-900">소모품 교체 주기 & 알람</h1>
+              <p class="text-xs sm:text-sm text-slate-500 mt-0.5">주행거리와 만기일을 추적해 교체 시기를 알려줍니다.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="exportICS()" class="btn btn-soft !min-h-[40px]" title="만기일을 폰 캘린더에 추가"><i class="fa-solid fa-calendar-plus"></i><span class="hidden sm:inline">캘린더</span></button>
+              <button onclick="openMaintenanceModal()" class="btn btn-primary hidden sm:inline-flex"><i class="fa-solid fa-plus"></i> 알람 항목 추가</button>
+            </div>
+          </div>
+          <div id="maintenance-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ===================== SHEETS / MODALS ===================== -->
+
+  <!-- 차량 -->
+  <div id="modal-vehicle" class="sheet-overlay hidden">
+    <div class="sheet">
+      <div class="sheet-grip"></div>
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 id="modal-vehicle-title" class="text-lg font-bold text-slate-900">새 차량 등록</h3>
+        <button onclick="closeModal('modal-vehicle')" class="w-10 h-10 rounded-xl hover:bg-slate-100 text-slate-400 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form id="form-vehicle" onsubmit="handleSaveVehicle(event)" class="mt-4 space-y-3.5">
+        <input type="hidden" id="veh-id" />
+        <div><label class="lbl">차량 모델명 *</label><input type="text" id="veh-name" required placeholder="예: 그랜저 GN7 하이브리드" class="inp" /></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="lbl">번호판 *</label><input type="text" id="veh-plate" required placeholder="123가 4567" class="inp" /></div>
+          <div><label class="lbl">연식 *</label><input type="number" inputmode="numeric" id="veh-year" required min="1990" max="2035" value="2025" class="inp" /></div>
+          <div><label class="lbl">유종 *</label>
+            <select id="veh-fuel" class="inp"><option value="가솔린">가솔린</option><option value="하이브리드">하이브리드</option><option value="디젤">디젤</option><option value="전기">전기 (EV)</option><option value="LPG">LPG</option></select></div>
+          <div><label class="lbl">누적 주행거리(km) *</label><input type="number" inputmode="numeric" id="veh-odometer" required min="0" placeholder="35000" class="inp" /></div>
+          <div><label class="lbl">보험 만기일</label><input type="date" id="veh-insurance" class="inp" /></div>
+          <div><label class="lbl">정기검사 예정일</label><input type="date" id="veh-inspection" class="inp" /></div>
+        </div>
+        <div>
+          <label class="lbl">식별 컬러 (그래프 구분용)</label>
+          <div class="flex items-center gap-3" id="veh-color-picker">
+            <label class="cursor-pointer"><input type="radio" name="vehColor" value="#4f46e5" checked class="sr-only peer" /><span class="block w-9 h-9 rounded-full bg-indigo-600 peer-checked:ring-2 peer-checked:ring-offset-2 peer-checked:ring-indigo-600"></span></label>
+            <label class="cursor-pointer"><input type="radio" name="vehColor" value="#10b981" class="sr-only peer" /><span class="block w-9 h-9 rounded-full bg-emerald-500 peer-checked:ring-2 peer-checked:ring-offset-2 peer-checked:ring-emerald-500"></span></label>
+            <label class="cursor-pointer"><input type="radio" name="vehColor" value="#f59e0b" class="sr-only peer" /><span class="block w-9 h-9 rounded-full bg-amber-500 peer-checked:ring-2 peer-checked:ring-offset-2 peer-checked:ring-amber-500"></span></label>
+            <label class="cursor-pointer"><input type="radio" name="vehColor" value="#0ea5e9" class="sr-only peer" /><span class="block w-9 h-9 rounded-full bg-sky-500 peer-checked:ring-2 peer-checked:ring-offset-2 peer-checked:ring-sky-500"></span></label>
+            <label class="cursor-pointer"><input type="radio" name="vehColor" value="#f43f5e" class="sr-only peer" /><span class="block w-9 h-9 rounded-full bg-rose-500 peer-checked:ring-2 peer-checked:ring-offset-2 peer-checked:ring-rose-500"></span></label>
+            <label class="cursor-pointer"><input type="radio" name="vehColor" value="#8b5cf6" class="sr-only peer" /><span class="block w-9 h-9 rounded-full bg-violet-500 peer-checked:ring-2 peer-checked:ring-offset-2 peer-checked:ring-violet-500"></span></label>
+          </div>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-vehicle')" class="btn btn-ghost">취소</button>
+          <button type="submit" class="btn btn-primary flex-1 sm:flex-none sm:px-8">저장하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 지출 -->
+  <div id="modal-expense" class="sheet-overlay hidden">
+    <div class="sheet">
+      <div class="sheet-grip"></div>
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 id="modal-expense-title" class="text-lg font-bold text-slate-900">지출 / 주유 기록</h3>
+        <button onclick="closeModal('modal-expense')" class="w-10 h-10 rounded-xl hover:bg-slate-100 text-slate-400 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form id="form-expense" onsubmit="handleSaveExpense(event)" class="mt-4 space-y-3.5">
+        <input type="hidden" id="exp-id" />
+        <input type="hidden" id="exp-category" value="주유/충전" />
+        <div><label class="lbl">대상 차량 *</label><select id="exp-vehicle" required onchange="onExpenseVehicleChange()" class="inp"></select></div>
+        <div>
+          <label class="lbl">카테고리 *</label>
+          <div id="exp-category-chips" class="flex flex-wrap gap-1.5"></div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="lbl">금액 (원) *</label><input type="number" inputmode="numeric" id="exp-amount" required min="1" step="1" placeholder="75000" oninput="updateUnitPrice()" class="inp" /></div>
+          <div><label class="lbl">날짜 *</label><input type="date" id="exp-date" required class="inp" /></div>
+          <div class="col-span-2"><label class="lbl">기록 시점 주행거리 (km) *</label><input type="number" inputmode="numeric" id="exp-odometer" required min="0" placeholder="현재 km" class="inp" /></div>
+        </div>
+
+        <div id="exp-fuel-group" class="bg-amber-50/70 border border-amber-200/80 rounded-xl p-3 space-y-2.5">
+          <div>
+            <label class="lbl !text-amber-900"><span id="exp-fuel-label">주유량 (L)</span> <span class="font-normal text-amber-700">· 입력하면 연비 자동 계산</span></label>
+            <input type="number" inputmode="decimal" id="exp-fuel-amount" step="0.01" min="0" placeholder="45.5" oninput="updateUnitPrice()" class="inp" />
+            <p id="exp-unit-price" class="text-xs text-amber-800 mt-1.5 min-h-[1rem]"></p>
+          </div>
+          <label class="flex items-center gap-2.5 text-sm text-amber-900 font-medium cursor-pointer select-none">
+            <input type="checkbox" id="exp-full" checked class="w-5 h-5 accent-amber-600" />
+            가득 주유 / 완충 (정확한 연비 계산용)
+          </label>
+        </div>
+
+        <div><label class="lbl">메모</label><input type="text" id="exp-memo" placeholder="예: SK엔크린 / 엔진오일 교환 (비워도 됩니다)" class="inp" /></div>
+
+        <div class="pt-2 flex items-center gap-2">
+          <button type="button" id="exp-delete-btn" onclick="deleteExpenseFromForm()" class="btn btn-danger hidden"><i class="fa-solid fa-trash-can"></i> 삭제</button>
+          <div class="flex-1"></div>
+          <button type="button" onclick="closeModal('modal-expense')" class="btn btn-ghost">취소</button>
+          <button type="submit" class="btn btn-primary px-8">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 소모품 -->
+  <div id="modal-maintenance" class="sheet-overlay hidden">
+    <div class="sheet">
+      <div class="sheet-grip"></div>
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 id="modal-maintenance-title" class="text-lg font-bold text-slate-900">소모품 / 정기 일정 알람</h3>
+        <button onclick="closeModal('modal-maintenance')" class="w-10 h-10 rounded-xl hover:bg-slate-100 text-slate-400 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form id="form-maintenance" onsubmit="handleSaveMaintenance(event)" class="mt-4 space-y-3.5">
+        <input type="hidden" id="mnt-id" />
+        <div><label class="lbl">대상 차량 *</label><select id="mnt-vehicle" required onchange="onMntVehicleChange()" class="inp"></select></div>
+        <div><label class="lbl">관리 항목명 *</label><input type="text" id="mnt-name" required placeholder="엔진오일 및 필터, 타이어 위치교환 …" class="inp" /></div>
+        <div><label class="lbl">알람 기준 *</label>
+          <select id="mnt-type" onchange="toggleMaintenanceTypeFields()" class="inp"><option value="mileage">주행거리 기준 (km마다 교체)</option><option value="date">날짜 기준 (만기/예정일)</option></select></div>
+        <div id="mnt-mileage-fields" class="grid grid-cols-2 gap-3">
+          <div><label class="lbl">최근 교체 주행거리 (km)</label><input type="number" inputmode="numeric" id="mnt-last-mileage" min="0" class="inp" /></div>
+          <div><label class="lbl">권장 교체 주기 (km)</label><input type="number" inputmode="numeric" id="mnt-interval" min="500" step="500" value="10000" class="inp" /></div>
+        </div>
+        <div id="mnt-date-fields" class="hidden"><label class="lbl">다음 점검 / 만기 예정일 *</label><input type="date" id="mnt-due-date" class="inp" /></div>
+        <div><label class="lbl">메모 (선택)</label><input type="text" id="mnt-memo" placeholder="예: 순정 0W-20 규격" class="inp" /></div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-maintenance')" class="btn btn-ghost">취소</button>
+          <button type="submit" class="btn btn-primary px-8">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 알람 센터 -->
+  <div id="drawer-notifications" class="sheet-overlay hidden">
+    <div class="sheet !p-0 flex flex-col" style="max-height:85vh">
+      <div class="p-5 pb-3"><div class="sheet-grip"></div>
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center"><i class="fa-solid fa-bell"></i></div>
+            <div><h3 class="text-base font-bold text-slate-900">통합 알람 센터</h3><p class="text-xs text-slate-500">전체 차량의 점검 · 만기 알림</p></div>
+          </div>
+          <button onclick="toggleNotificationDrawer()" class="w-10 h-10 rounded-xl hover:bg-slate-100 text-slate-500 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      </div>
+      <div id="notification-drawer-list" class="flex-1 overflow-y-auto px-5 pb-3 space-y-3"></div>
+      <div class="p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2" style="padding-bottom: calc(1rem + env(safe-area-inset-bottom))">
+        <button onclick="exportICS()" class="btn btn-soft !min-h-[40px] text-xs"><i class="fa-solid fa-calendar-plus"></i> 캘린더에 추가</button>
+        <button onclick="toggleNotificationDrawer(); switchTab('maintenance');" class="btn bg-slate-900 text-white !min-h-[40px] text-xs">소모품 관리로 이동</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 설정 -->
+  <div id="modal-settings" class="sheet-overlay hidden">
+    <div class="sheet">
+      <div class="sheet-grip"></div>
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 class="text-lg font-bold text-slate-900"><i class="fa-solid fa-gear text-indigo-500 mr-1.5"></i>설정 · 데이터</h3>
+        <button onclick="closeModal('modal-settings')" class="w-10 h-10 rounded-xl hover:bg-slate-100 text-slate-400 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div class="mt-4 space-y-6">
+        <!-- 저장 상태 -->
+        <section>
+          <h4 class="text-sm font-bold text-slate-900 mb-2">데이터 파일 (data.json) 저장</h4>
+          <div id="sync-detail" class="text-xs rounded-xl px-3 py-2.5 bg-slate-50 border border-slate-200 text-slate-600 leading-relaxed"></div>
+          <div class="grid grid-cols-2 gap-2 mt-2.5">
+            <button onclick="syncNow(true)" class="btn btn-primary"><i class="fa-solid fa-cloud-arrow-up"></i> 지금 저장</button>
+            <button onclick="reloadFromRemote()" class="btn btn-soft"><i class="fa-solid fa-cloud-arrow-down"></i> 다시 불러오기</button>
+          </div>
+        </section>
+
+        <!-- GitHub 연결 -->
+        <section>
+          <h4 class="text-sm font-bold text-slate-900 mb-1">GitHub 자동 저장 연결</h4>
+          <p class="text-xs text-slate-500 mb-3 leading-relaxed">토큰을 넣으면 기록할 때마다 저장소의 <b>data.json</b>이 자동 커밋됩니다. 토큰은 이 기기의 브라우저에만 저장되며 data.json에는 들어가지 않습니다.</p>
+          <div class="space-y-2.5">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div><label class="lbl">GitHub 계정(Owner)</label><input id="gh-owner" class="inp" autocapitalize="off" autocomplete="off" /></div>
+              <div><label class="lbl">저장소(Repo)</label><input id="gh-repo" class="inp" autocapitalize="off" autocomplete="off" /></div>
+              <div><label class="lbl">브랜치</label><input id="gh-branch" class="inp" value="main" autocapitalize="off" autocomplete="off" /></div>
+              <div><label class="lbl">파일 경로</label><input id="gh-path" class="inp" value="data.json" autocapitalize="off" autocomplete="off" /></div>
+            </div>
+            <div><label class="lbl">Personal Access Token (Contents: Read and write)</label><input id="gh-token" type="password" class="inp" placeholder="github_pat_…" autocomplete="off" /></div>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="saveGhSettings(false)" class="btn btn-soft">저장</button>
+              <button onclick="saveGhSettings(true)" class="btn btn-soft"><i class="fa-solid fa-plug"></i> 연결 테스트</button>
+            </div>
+            <button onclick="disconnectGh()" class="text-xs text-slate-400 underline">연결 해제 (토큰 삭제)</button>
+          </div>
+        </section>
+
+        <!-- 수동 백업 -->
+        <section>
+          <h4 class="text-sm font-bold text-slate-900 mb-1">수동 백업 / 복원</h4>
+          <p class="text-xs text-slate-500 mb-2.5 leading-relaxed">토큰 없이 쓸 때는 내보낸 <b>data.json</b>으로 저장소 파일을 교체하세요.</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="exportDataJSON()" class="btn btn-soft"><i class="fa-solid fa-download"></i> data.json 내보내기</button>
+            <label class="btn btn-soft cursor-pointer"><i class="fa-solid fa-upload"></i> 불러오기<input type="file" accept=".json,application/json" class="hidden" onchange="importDataJSON(event)" /></label>
+            <button onclick="exportCSV(true)" class="btn btn-soft"><i class="fa-solid fa-file-csv"></i> 전체 CSV</button>
+            <button onclick="exportICS()" class="btn btn-soft"><i class="fa-solid fa-calendar-plus"></i> 캘린더(.ics)</button>
+          </div>
+          <button onclick="markClean()" class="mt-2 text-xs text-slate-500 underline">파일 교체를 마쳤어요 (저장 대기 표시 해제)</button>
+        </section>
+
+        <!-- 암호화 -->
+        <section>
+          <h4 class="text-sm font-bold text-slate-900 mb-1">데이터 암호화</h4>
+          <div id="enc-status" class="text-xs rounded-xl px-3 py-2.5 bg-slate-50 border border-slate-200 text-slate-600"></div>
+          <p class="text-[11px] text-slate-500 mt-2 leading-relaxed">AES-256-GCM으로 <b>data.json</b>과 이 기기의 저장본, GitHub 토큰을 암호화하고, 앱을 열 때마다 암호를 묻습니다. <b>암호를 잊으면 복구할 수 없습니다.</b> 암호화 전에 이미 올라간 커밋은 GitHub 기록에 남아 있습니다.</p>
+          <div class="grid grid-cols-2 gap-2.5 mt-2.5">
+            <input id="enc-pass" type="password" class="inp" placeholder="새 암호" autocomplete="new-password" />
+            <input id="enc-pass2" type="password" class="inp" placeholder="암호 확인" autocomplete="new-password" />
+          </div>
+          <div class="grid grid-cols-2 gap-2 mt-2">
+            <button onclick="enableEncryption()" class="btn btn-primary"><i class="fa-solid fa-lock"></i> 암호 설정/변경</button>
+            <button id="enc-lock-btn" onclick="location.reload()" class="btn btn-soft hidden"><i class="fa-solid fa-door-closed"></i> 지금 잠그기</button>
+          </div>
+          <button id="enc-off-btn" onclick="disableEncryption()" class="mt-2 text-xs text-slate-400 underline hidden">암호화 해제</button>
+        </section>
+
+        <!-- 예산·알람 기준 -->
+        <section>
+          <h4 class="text-sm font-bold text-slate-900 mb-2">예산 · 알람 기준</h4>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="col-span-2"><label class="lbl">월 예산 (원, 0이면 사용 안 함)</label><input id="set-budget" type="number" inputmode="numeric" min="0" step="10000" class="inp" /></div>
+            <div><label class="lbl">보험 만기 알림 (일 전)</label><input id="set-ins" type="number" inputmode="numeric" min="1" max="365" class="inp" /></div>
+            <div><label class="lbl">정기검사 알림 (일 전)</label><input id="set-insp" type="number" inputmode="numeric" min="1" max="365" class="inp" /></div>
+            <div><label class="lbl">날짜 항목 알림 (일 전)</label><input id="set-date" type="number" inputmode="numeric" min="1" max="365" class="inp" /></div>
+            <div><label class="lbl">주행거리 항목 알림 (% 사용 시)</label><input id="set-mile" type="number" inputmode="numeric" min="50" max="100" class="inp" /></div>
+          </div>
+          <label class="flex items-center gap-2.5 text-sm text-slate-700 mt-3 cursor-pointer select-none"><input type="checkbox" id="set-notify" class="w-5 h-5 accent-indigo-600" /> 앱을 열 때 하루 한 번 알림창으로 알려주기</label>
+          <p class="text-[11px] text-slate-400 mt-1 leading-relaxed">※ 앱이 꺼져 있을 때의 푸시는 서버가 필요해 지원하지 않습니다. 대신 <b>캘린더(.ics)</b>를 내보내 폰 캘린더 알림을 쓰세요.</p>
+          <div class="flex gap-2 mt-3">
+            <button onclick="saveSettingsForm()" class="btn btn-primary flex-1">기준 저장</button>
+            <button onclick="triggerTestAlarm()" class="btn btn-soft"><i class="fa-solid fa-volume-high"></i> 알림음</button>
+          </div>
+        </section>
+
+        <section class="pt-4 border-t border-slate-100">
+          <button onclick="confirmWipeData()" class="btn btn-danger w-full"><i class="fa-solid fa-triangle-exclamation"></i> 모든 데이터 지우기 (샘플 정리용)</button>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- 확인 -->
+  <div id="modal-confirm" class="sheet-overlay hidden" style="z-index:55">
+    <div class="sheet" style="max-width:24rem">
+      <div class="sheet-grip"></div>
+      <div class="w-11 h-11 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mb-3"><i class="fa-solid fa-circle-exclamation text-xl"></i></div>
+      <h3 id="confirm-title" class="text-base font-bold text-slate-900">확인</h3>
+      <p id="confirm-message" class="text-sm text-slate-600 mt-1.5 leading-relaxed break-keep"></p>
+      <div class="mt-5 flex justify-end gap-2">
+        <button onclick="closeModal('modal-confirm')" class="btn btn-ghost">취소</button>
+        <button id="confirm-ok-btn" class="btn bg-rose-600 text-white px-6">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="fixed left-3 right-3 sm:left-auto sm:right-6 z-[70] flex flex-col gap-2 pointer-events-none items-stretch sm:items-end"
+       style="bottom: calc(4rem + env(safe-area-inset-bottom) + 84px)"></div>
+  <div id="d3-tooltip" class="hidden fixed z-[65] pointer-events-none bg-slate-900/95 text-white text-xs rounded-xl px-3 py-2 shadow-lg border border-slate-700/80"></div>
+
+  <script>
+  /* =====================================================================
+   * AutoFleet Pro
+   *  - 데이터: 같은 폴더의 data.json (읽기) + GitHub API (쓰기) / 수동 내보내기
+   *  - 이 기기의 작업 사본은 localStorage에 두어 오프라인에서도 동작
+   * ===================================================================== */
+  const DATA_URL = 'data.json';
+  const LS_DATA = 'autofleet_data_v2', LS_UI = 'autofleet_ui_v2', LS_GH = 'autofleet_gh_v1',
+        LS_SHA = 'autofleet_sha_v1', LS_ALERTDAY = 'autofleet_alertday_v1';
+
+  const CATEGORY_COLORS = { '주유/충전': '#f59e0b', '정비/수리': '#4f46e5', '보험/세금': '#10b981', '세차/관리': '#0ea5e9', '통행/주차': '#8b5cf6' };
+  const CATEGORY_ICONS  = { '주유/충전': 'fa-gas-pump', '정비/수리': 'fa-wrench', '보험/세금': 'fa-shield-halved', '세차/관리': 'fa-soap', '통행/주차': 'fa-square-parking' };
+  const CATEGORIES = Object.keys(CATEGORY_COLORS);
+  const PERIODS = [['MONTH', '이번 달'], ['3M', '3개월'], ['YEAR', '올해'], ['ALL', '전체']];
+
+  const DEFAULT_SETTINGS = { monthlyBudget: 0, insuranceDays: 30, inspectionDays: 45, dateDays: 30, mileagePct: 80, urgentPct: 95, notify: false };
+  const emptyData = () => ({ version: 2, updatedAt: '', settings: { ...DEFAULT_SETTINGS }, vehicles: [], expenses: [], maintenances: [] });
+
+  let db = emptyData();
+  let ui = { activeTab: 'dashboard', selectedVehicleId: 'ALL', expenseCategoryFilter: 'ALL', expensePeriod: '3M' };
+  let gh = { token: '', owner: '', repo: '', branch: 'main', path: 'data.json' };
+  let isDirty = false, syncing = false, syncError = '', lastSyncAt = '', changeSeq = 0, syncTimer = null;
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmtWon = n => Math.round(n).toLocaleString('ko-KR') + '원';
+  const fmtNum = n => Math.round(n).toLocaleString('ko-KR');
+  const uid = p => p + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+  /* ---------- 날짜 유틸 (로컬 시간 기준: UTC 파싱 오차 방지) ---------- */
+  function fmtDate(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function todayStr() { return fmtDate(new Date()); }
+  function parseLocal(s) { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); }
+  function daysUntil(s) { const t = new Date(); t.setHours(0, 0, 0, 0); return Math.round((parseLocal(s) - t) / 86400000); }
+  function addDays(s, n) { const d = parseLocal(s); d.setDate(d.getDate() + n); return fmtDate(d); }
+  function monthKey(d = new Date()) { return fmtDate(d).slice(0, 7); }
+  function shiftMonth(key, delta) { const [y, m] = key.split('-').map(Number); return fmtDate(new Date(y, m - 1 + delta, 1)).slice(0, 7); }
+  function monthsSpan(fromKey, toKey) { const [y1, m1] = fromKey.split('-').map(Number), [y2, m2] = toKey.split('-').map(Number); return Math.max(1, (y2 - y1) * 12 + (m2 - m1) + 1); }
+
+  /* ---------- 저장소 ---------- */
+  function normalize(d) {
+    const base = emptyData();
+    if (!d || typeof d !== 'object') return base;
+    base.settings = { ...DEFAULT_SETTINGS, ...(d.settings || {}) };
+    base.vehicles = Array.isArray(d.vehicles) ? d.vehicles : [];
+    base.expenses = (Array.isArray(d.expenses) ? d.expenses : []).map(e => ({ fuelAmount: 0, full: true, memo: '', ...e }));
+    base.maintenances = Array.isArray(d.maintenances) ? d.maintenances : [];
+    base.updatedAt = d.updatedAt || '';
+    return base;
+  }
+  function loadJSON(key) { try { const r = localStorage.getItem(key); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
+  function saveJSON(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) { console.error(e); } }
+  /* ---------- 암호화 (AES-256-GCM, 키는 PBKDF2-SHA256 600,000회로 유도) ---------- */
+  let sessionPass = '', encSalt = '', keyCache = { id: '', key: null };
+  const b64e = bytes => { let t = ''; for (let i = 0; i < bytes.length; i += 0x8000) t += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(t); };
+  const b64d = str => Uint8Array.from(atob(str), c => c.charCodeAt(0));
+  const isEnvelope = o => !!(o && typeof o === 'object' && o.enc === 1 && o.ct && o.iv && o.salt);
+
+  async function deriveKey(pass, saltB64, iter) {
+    const id = pass + '|' + saltB64 + '|' + iter;
+    if (keyCache.id === id) return keyCache.key;
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+    const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64d(saltB64), iterations: iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    keyCache = { id, key }; return key;
+  }
+  async function encryptJSON(obj) {
+    const iter = 600000;
+    if (!encSalt) encSalt = b64e(crypto.getRandomValues(new Uint8Array(16)));
+    const key = await deriveKey(sessionPass, encSalt, iter), iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(obj)));
+    return { enc: 1, v: 1, kdf: 'PBKDF2-SHA256', iter, salt: encSalt, iv: b64e(iv), ct: b64e(new Uint8Array(ct)) };
+  }
+  async function decryptEnvelope(env, pass = sessionPass) {
+    const key = await deriveKey(pass, env.salt, env.iter || 600000);
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(env.iv) }, key, b64d(env.ct));
+    return JSON.parse(new TextDecoder().decode(pt));
+  }
+  function promptUnlock(env) {
+    return new Promise(resolve => {
+      const scr = $('lock-screen'), form = $('lock-form'), input = $('lock-input'), err = $('lock-error'), btn = $('lock-btn');
+      scr.classList.remove('hidden'); setTimeout(() => input.focus(), 60);
+      form.onsubmit = async ev => {
+        ev.preventDefault(); const pw = input.value; if (!pw) return;
+        btn.disabled = true; btn.textContent = '확인 중…'; err.textContent = '';
+        try { const plain = await decryptEnvelope(env, pw); sessionPass = pw; encSalt = env.salt; scr.classList.add('hidden'); input.value = ''; resolve(plain); }
+        catch (e) { err.textContent = '암호가 맞지 않습니다.'; input.select(); }
+        finally { btn.disabled = false; btn.textContent = '잠금 해제'; }
+      };
+    });
+  }
+  async function openRemote(r) {            // 원격 data.json이 암호화돼 있으면 해독
+    if (!isEnvelope(r)) return r;
+    return sessionPass ? await decryptEnvelope(r) : await promptUnlock(r);
+  }
+
+  let persistChain = Promise.resolve();
+  function saveLocal() {
+    const dirty = isDirty;
+    if (!sessionPass) { saveJSON(LS_DATA, { dirty, data: db }); return; }
+    const snap = JSON.parse(JSON.stringify(db));
+    persistChain = persistChain.then(async () => { saveJSON(LS_DATA, { dirty, enc: await encryptJSON(snap) }); }).catch(e => console.error(e));
+  }
+  async function persistGh() {
+    if (sessionPass && gh.token) saveJSON(LS_GH, { ...gh, token: '', tokenEnc: await encryptJSON(gh.token) });
+    else saveJSON(LS_GH, { ...gh, tokenEnc: undefined });
+  }
+  function refreshEncStatus() {
+    const on = !!sessionPass;
+    $('enc-status').innerHTML = on ? '<i class="fa-solid fa-lock text-emerald-600"></i> 암호화 켜짐 — 저장되는 모든 데이터가 암호화됩니다.' : '<i class="fa-solid fa-lock-open text-slate-400"></i> 암호화 꺼짐 — 데이터가 그대로(평문) 저장됩니다.';
+    $('enc-lock-btn').classList.toggle('hidden', !on); $('enc-off-btn').classList.toggle('hidden', !on);
+  }
+  async function enableEncryption() {
+    if (!(globalThis.crypto && crypto.subtle)) { showToast('이 환경에서는 암호화를 쓸 수 없습니다. (HTTPS 주소에서 열어주세요)', 'danger', { duration: 5000 }); return; }
+    const p = $('enc-pass').value, p2 = $('enc-pass2').value;
+    if (p.length < 4) { showToast('암호는 4자 이상이어야 합니다.', 'warning'); return; }
+    if (p !== p2) { showToast('암호 확인이 일치하지 않습니다.', 'warning'); return; }
+    const go = async () => {
+      sessionPass = p; encSalt = ''; keyCache = { id: '', key: null };
+      await persistGh(); $('enc-pass').value = ''; $('enc-pass2').value = '';
+      commit(); refreshEncStatus(); showToast('암호화를 적용했습니다. 다음 실행부터 암호를 묻습니다.', 'success', { duration: 4500 });
+    };
+    if (p.length < 8) openConfirmModal('짧은 암호 경고', '8자 미만의 암호(특히 숫자 4자리)는 저장소 파일이 공개되어 있으면 비교적 쉽게 풀릴 수 있습니다. 그래도 사용할까요?', go, '그래도 사용');
+    else go();
+  }
+  function disableEncryption() {
+    openConfirmModal('암호화 해제', '데이터를 평문으로 저장합니다. 계속할까요?', async () => {
+      sessionPass = ''; encSalt = ''; keyCache = { id: '', key: null };
+      await persistGh(); commit(); refreshEncStatus(); showToast('암호화를 해제했습니다.', 'info');
+    }, '해제');
+  }
+  function saveUI() { saveJSON(LS_UI, ui); }
+
+  /* ---------- Base64(UTF-8) ---------- */
+  function utf8ToB64(str) {
+    const bytes = new TextEncoder().encode(str); let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  }
+  function b64ToUtf8(b64) {
+    const bin = atob(b64.replace(/\s/g, '')); const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+
+  /* ---------- GitHub 연동 ---------- */
+  function guessRepo() {
+    const out = { owner: '', repo: '', dir: '' };
+    if (location.hostname.endsWith('.github.io')) {
+      out.owner = location.hostname.split('.')[0];
+      let segs = location.pathname.split('/').filter(Boolean);
+      if (segs.length && segs[segs.length - 1].includes('.')) segs.pop();
+      if (segs.length) { out.repo = segs[0]; out.dir = segs.slice(1).join('/'); } else { out.repo = out.owner + '.github.io'; }
+    }
+    return out;
+  }
+  const ghReady = () => !!(gh.token && gh.owner && gh.repo && gh.path);
+  const ghUrl = () => `https://api.github.com/repos/${encodeURIComponent(gh.owner)}/${encodeURIComponent(gh.repo)}/contents/${gh.path.split('/').map(encodeURIComponent).join('/')}`;
+  const ghHeaders = () => ({ Authorization: 'Bearer ' + gh.token, Accept: 'application/vnd.github+json' });
+
+  async function ghGetFile() {
+    const res = await fetch(`${ghUrl()}?ref=${encodeURIComponent(gh.branch || 'main')}&t=${Date.now()}`, { headers: ghHeaders(), cache: 'no-store' });
+    if (res.status === 404) return null;
+    if (res.status === 401 || res.status === 403) throw new Error('토큰 권한 오류 (' + res.status + ')');
+    if (!res.ok) throw new Error('GitHub 응답 오류 (' + res.status + ')');
+    const j = await res.json();
+    if (!j.content) throw new Error('파일이 너무 커서 API로 읽을 수 없습니다');
+    return { data: JSON.parse(b64ToUtf8(j.content)), sha: j.sha };
+  }
+
+  async function fetchRemoteData() {
+    if (ghReady()) {
+      const r = await ghGetFile();
+      if (!r) { localStorage.removeItem(LS_SHA); return null; }
+      localStorage.setItem(LS_SHA, r.sha);
+      return r.data;
+    }
+    const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 7000);
+    try {
+      const res = await fetch(DATA_URL + '?t=' + Date.now(), { cache: 'no-store', signal: ctrl.signal });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return await res.json();
+    } finally { clearTimeout(t); }
+  }
+
+  function scheduleSync() {
+    clearTimeout(syncTimer);
+    if (!ghReady()) return;
+    syncTimer = setTimeout(() => syncNow(false), 1800);
+  }
+
+  async function syncNow(manual) {
+    if (!ghReady()) {
+      if (manual) { showToast('먼저 GitHub 토큰을 연결하거나, data.json을 내보내 주세요.', 'warning'); }
+      return false;
+    }
+    if (syncing) return false;
+    syncing = true; syncError = ''; refreshSyncChip();
+    const seqAtStart = changeSeq;
+    try {
+      const put = body => fetch(ghUrl(), { method: 'PUT', headers: { ...ghHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const payload = sessionPass ? await encryptJSON(db) : db;
+      const body = {
+        message: 'AutoFleet 데이터 업데이트 ' + new Date().toISOString().slice(0, 16).replace('T', ' '),
+        content: utf8ToB64(JSON.stringify(payload, null, 2)),
+        branch: gh.branch || 'main'
+      };
+      const sha = localStorage.getItem(LS_SHA); if (sha) body.sha = sha;
+      let res = await put(body);
+      if (res.status === 409 || res.status === 422) {          // sha 불일치 → 최신 sha로 재시도 (마지막 저장이 우선)
+        const cur = await ghGetFile();
+        if (cur) body.sha = cur.sha; else delete body.sha;
+        res = await put(body);
+      }
+      if (res.status === 401 || res.status === 403) throw new Error('토큰 권한 오류 (' + res.status + ') — Contents 쓰기 권한을 확인하세요');
+      if (res.status === 404) throw new Error('저장소/브랜치를 찾을 수 없습니다');
+      if (!res.ok) throw new Error('저장 실패 (' + res.status + ')');
+      const j = await res.json();
+      localStorage.setItem(LS_SHA, j.content.sha);
+      lastSyncAt = new Date().toLocaleString('ko-KR');
+      if (seqAtStart === changeSeq) { isDirty = false; saveLocal(); } else { scheduleSync(); }
+      if (manual) showToast('GitHub의 data.json에 저장했습니다.');
+      return true;
+    } catch (e) {
+      syncError = e.message || '네트워크 오류';
+      if (manual) showToast(syncError, 'danger');
+      return false;
+    } finally { syncing = false; refreshSyncChip(); }
+  }
+
+  function refreshSyncChip() {
+    let icon = 'fa-circle-check', label = '저장됨', cls = 'bg-emerald-50 text-emerald-700 border-emerald-200', detail = '';
+    if (syncing) { icon = 'fa-spinner fa-spin'; label = '저장 중'; cls = 'bg-indigo-50 text-indigo-700 border-indigo-200'; detail = 'GitHub에 저장하는 중입니다…'; }
+    else if (syncError) { icon = 'fa-triangle-exclamation'; label = '저장 실패'; cls = 'bg-rose-50 text-rose-700 border-rose-200'; detail = '⚠ ' + syncError + ' — 변경 내용은 이 기기에 보관돼 있고, 다시 저장을 시도할 수 있습니다.'; }
+    else if (isDirty) {
+      icon = 'fa-cloud-arrow-up'; cls = 'bg-amber-50 text-amber-700 border-amber-200';
+      if (ghReady()) { label = '저장 대기'; detail = '잠시 후 GitHub에 자동 저장됩니다.'; }
+      else { label = '파일 미반영'; detail = '변경 내용이 이 기기에만 있습니다. GitHub 토큰을 연결하거나 data.json을 내보내 저장소 파일을 교체하세요.'; }
+    } else {
+      detail = ghReady()
+        ? '저장소의 data.json과 동일합니다.' + (lastSyncAt ? ' (마지막 저장 ' + lastSyncAt + ')' : '')
+        : '저장소의 data.json을 읽어온 상태입니다. (토큰 미연결: 변경하면 이 기기에만 저장됩니다)';
+    }
+    document.querySelectorAll('.sync-chip').forEach(el => {
+      el.className = `sync-chip shrink-0 inline-flex items-center gap-1.5 px-2.5 h-10 lg:h-9 rounded-xl border text-[11px] font-semibold ${cls}`;
+      el.innerHTML = `<i class="fa-solid ${icon}"></i><span>${label}</span>`;
+    });
+    const d = $('sync-detail'); if (d) d.textContent = detail;
+  }
+
+  function markClean() { isDirty = false; syncError = ''; saveLocal(); refreshSyncChip(); showToast('저장 대기 표시를 해제했습니다.', 'info'); }
+
+  /* 모든 변경은 commit()을 거친다 */
+  function commit() {
+    db.updatedAt = new Date().toISOString();
+    changeSeq++; isDirty = true; syncError = '';
+    saveLocal(); refreshSyncChip(); scheduleSync(); renderAll();
+  }
+
+  /* ---------- 부팅 ---------- */
+  async function boot() {
+    ui = { ...ui, ...(loadJSON(LS_UI) || {}) };
+    gh = { ...gh, ...(loadJSON(LS_GH) || {}) };
+    const local = loadJSON(LS_DATA);
+    let localData = null;
+    if (local) { if (local.enc) localData = await promptUnlock(local.enc); else localData = local.data; }
+    if (gh.tokenEnc) {
+      if (!sessionPass) await promptUnlock(gh.tokenEnc);
+      try { gh.token = await decryptEnvelope(gh.tokenEnc); } catch (e) { gh.token = ''; }
+    }
+    let remote = null, remoteFailed = false;
+    try { remote = await openRemote(await fetchRemoteData()); } catch (e) { remoteFailed = true; console.warn('data.json 로드 실패:', e); }
+
+    if (local && local.dirty) { db = normalize(localData); isDirty = true; if (ghReady()) scheduleSync(); }
+    else if (remote) { db = normalize(remote); isDirty = false; saveLocal(); }
+    else if (localData) { db = normalize(localData); isDirty = false; }
+    else { db = emptyData(); }
+
+    $('boot-splash').remove();
+    refreshSyncChip();
+    switchTab(ui.activeTab || 'dashboard');
+    if (remoteFailed && !local) showToast('data.json을 불러오지 못했습니다. 빈 상태로 시작합니다.', 'warning', { duration: 5000 });
+    maybeDailyAlert();
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+
+  async function reloadFromRemote() {
+    openConfirmModal('다시 불러오기', '이 기기의 변경 내용을 버리고 저장소의 data.json으로 되돌립니다. 계속할까요?', async () => {
+      try {
+        const r = await openRemote(await fetchRemoteData());
+        if (!r) { showToast('저장소에 data.json이 아직 없습니다.', 'warning'); return; }
+        db = normalize(r); isDirty = false; syncError = ''; saveLocal(); refreshSyncChip(); renderAll();
+        showToast('data.json을 다시 불러왔습니다.');
+      } catch (e) { showToast('불러오기 실패: ' + e.message, 'danger'); }
+    }, '불러오기');
+  }
+
+  /* ---------- 토스트 / 확인 / 모달 ---------- */
+  function showToast(message, type = 'success', opts = {}) {
+    const container = $('toast-container'), toast = document.createElement('div');
+    const styles = { success: 'bg-slate-900 text-white border-slate-700', warning: 'bg-amber-600 text-white border-amber-500', danger: 'bg-rose-600 text-white border-rose-500', info: 'bg-indigo-600 text-white border-indigo-500' };
+    const icons = { success: 'fa-circle-check text-emerald-400', warning: 'fa-triangle-exclamation text-amber-200', danger: 'fa-circle-exclamation text-rose-200', info: 'fa-circle-info text-indigo-200' };
+    toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium transition-all duration-300 translate-y-2 opacity-0 ${styles[type] || styles.success}`;
+    const i = document.createElement('i'); i.className = 'fa-solid shrink-0 ' + (icons[type] || icons.success);
+    const s = document.createElement('span'); s.className = 'flex-1 break-keep'; s.textContent = message;
+    toast.append(i, s);
+    const remove = () => { toast.classList.add('opacity-0', 'translate-y-2'); setTimeout(() => toast.remove(), 300); };
+    if (opts.action) {
+      const b = document.createElement('button'); b.className = 'shrink-0 px-2.5 py-1 rounded-lg bg-white/20 text-xs font-bold'; b.textContent = opts.action.label;
+      b.onclick = () => { opts.action.onClick(); remove(); }; toast.append(b);
+    }
+    container.appendChild(toast);
+    requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+    setTimeout(remove, opts.duration || 3200);
+  }
+
+  let confirmCallback = null;
+  function openConfirmModal(title, message, onConfirm, okLabel = '확인') {
+    $('confirm-title').textContent = title; $('confirm-message').textContent = message; $('confirm-ok-btn').textContent = okLabel;
+    confirmCallback = onConfirm; openModal('modal-confirm');
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    $('confirm-ok-btn').addEventListener('click', () => { closeModal('modal-confirm'); const cb = confirmCallback; confirmCallback = null; if (typeof cb === 'function') cb(); });
+    document.querySelectorAll('.sheet-overlay').forEach(el => el.addEventListener('click', e => { if (e.target === el) closeModal(el.id); }));
+  });
+
+  function openModal(id) { $(id).classList.remove('hidden'); document.body.classList.add('overflow-hidden'); }
+  function closeModal(id) {
+    $(id).classList.add('hidden');
+    if (!document.querySelector('.sheet-overlay:not(.hidden)')) document.body.classList.remove('overflow-hidden');
+  }
+  function toggleNotificationDrawer() {
+    const el = $('drawer-notifications');
+    if (el.classList.contains('hidden')) { renderBadgesAndNotifications(); openModal('drawer-notifications'); } else closeModal('drawer-notifications');
+  }
+
+  /* ---------- 사운드 / 알림 ---------- */
+  function triggerTestAlarm() {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext, ctx = new Ctx(), now = ctx.currentTime;
+      [659.25, 830.61].forEach((freq, idx) => {
+        const osc = ctx.createOscillator(), gain = ctx.createGain(), t = now + idx * 0.16;
+        osc.type = 'sine'; osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.001, t); gain.gain.exponentialRampToValueAtTime(0.18, t + 0.03); gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+        osc.connect(gain); gain.connect(ctx.destination); osc.start(t); osc.stop(t + 0.6);
+      });
+    } catch (e) { /* 무음 환경 */ }
+    try { navigator.vibrate && navigator.vibrate([120, 60, 120]); } catch (e) {}
+    const n = getAlerts('ALL').length;
+    showToast(`현재 확인이 필요한 알림 ${n}건`, n > 0 ? 'warning' : 'success');
+  }
+
+  function maybeDailyAlert() {
+    const alerts = getAlerts('ALL');
+    if (!alerts.length || localStorage.getItem(LS_ALERTDAY) === todayStr()) return;
+    localStorage.setItem(LS_ALERTDAY, todayStr());
+    showToast(`확인이 필요한 알람이 ${alerts.length}건 있습니다.`, 'warning', { duration: 6000, action: { label: '보기', onClick: toggleNotificationDrawer } });
+    try { navigator.vibrate && navigator.vibrate(200); } catch (e) {}
+    if (db.settings.notify && 'Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker) {
+      navigator.serviceWorker.ready.then(reg => reg.showNotification('AutoFleet 점검 알림', {
+        body: `[${alerts[0].vehicleName}] ${alerts[0].title}` + (alerts.length > 1 ? ` 외 ${alerts.length - 1}건` : ''), icon: 'icon-192.png', tag: 'autofleet-daily'
+      })).catch(() => {});
+    }
+  }
+
+  /* ---------- 도메인 계산 ---------- */
+  const getVehicle = id => db.vehicles.find(v => v.id === id);
+  const isEV = v => v && v.fuelType === '전기';
+  const fuelUnit = v => isEV(v) ? 'kWh' : 'L';
+  const effUnit = v => isEV(v) ? 'km/kWh' : 'km/L';
+  function getFilteredVehicles() { return ui.selectedVehicleId === 'ALL' ? db.vehicles : db.vehicles.filter(v => v.id === ui.selectedVehicleId); }
+  function getFilteredExpenses() {
+    let list = ui.selectedVehicleId === 'ALL' ? db.expenses : db.expenses.filter(e => e.vehicleId === ui.selectedVehicleId);
+    return [...list].sort((a, b) => b.date.localeCompare(a.date) || String(b.id).localeCompare(String(a.id)));
+  }
+
+  /* 소모품 상태 (알람/미리보기/카드가 동일 로직 사용) */
+  function mntStatus(m) {
+    const v = getVehicle(m.vehicleId); if (!v) return null; const S = db.settings;
+    if (m.type === 'mileage') {
+      const interval = Math.max(1, m.intervalMileage || 1);
+      const used = Math.max(0, v.odometer - (m.lastMileage || 0));
+      const pct = Math.round(used / interval * 100), remain = interval - used;
+      const level = pct >= S.urgentPct ? 'urgent' : pct >= S.mileagePct ? 'warning' : 'ok';
+      return { pct, level, label: remain <= 0 ? `${fmtNum(-remain)}km 초과` : `${fmtNum(remain)}km 남음`,
+               detail: remain <= 0 ? `권장 주기(${fmtNum(interval)}km)를 ${fmtNum(-remain)}km 초과했습니다` : `교체 권장까지 ${fmtNum(remain)}km 남았습니다 (${pct}% 사용)`,
+               sub: `최근 교체 ${fmtNum(m.lastMileage || 0)}km${m.lastDate ? ' (' + m.lastDate + ')' : ''} · 주기 ${fmtNum(interval)}km · 현재 ${fmtNum(v.odometer)}km` };
+    }
+    if (!m.dueDate) return { pct: 0, level: 'ok', label: '일정 미설정', detail: '예정일이 설정되지 않았습니다', sub: '' };
+    const d = daysUntil(m.dueDate);
+    const pct = Math.max(0, Math.min(100, Math.round((90 - d) / 90 * 100)));
+    const level = d <= 7 ? 'urgent' : d <= S.dateDays ? 'warning' : 'ok';
+    return { pct, level, label: d < 0 ? `D+${-d} 경과` : d === 0 ? 'D-Day' : `D-${d}`,
+             detail: d < 0 ? `예정일(${m.dueDate})이 ${-d}일 지났습니다` : d === 0 ? '오늘이 예정일입니다' : `예정일(${m.dueDate})까지 D-${d}`,
+             sub: `예정일 ${m.dueDate}${m.lastDate ? ' · 최근 처리 ' + m.lastDate : ''}` };
+  }
+
+  function getAlerts(filterVehicleId = 'ALL') {
+    const S = db.settings, out = [];
+    const vs = filterVehicleId === 'ALL' ? db.vehicles : db.vehicles.filter(v => v.id === filterVehicleId);
+    const base = v => ({ vehicleId: v.id, vehicleName: v.name, vehicleColor: v.color });
+    vs.forEach(v => {
+      if (v.insuranceExpiry) {
+        const d = daysUntil(v.insuranceExpiry);
+        if (d <= S.insuranceDays) out.push({ ...base(v), id: 'ins_' + v.id, title: '자동차 보험 만기', severity: d <= 7 ? 'urgent' : 'warning', key: d,
+          detail: d < 0 ? `만기일(${v.insuranceExpiry})이 ${-d}일 지났습니다` : d === 0 ? '오늘이 보험 만기일입니다' : `만기일(${v.insuranceExpiry})까지 D-${d}` });
+      }
+      if (v.inspectionDate) {
+        const d = daysUntil(v.inspectionDate);
+        if (d <= S.inspectionDays) out.push({ ...base(v), id: 'insp_' + v.id, title: '자동차 정기검사', severity: d <= 14 ? 'urgent' : 'warning', key: d,
+          detail: d < 0 ? `검사일(${v.inspectionDate})이 ${-d}일 지났습니다` : d === 0 ? '오늘이 검사 예정일입니다' : `검사 예정일(${v.inspectionDate})까지 D-${d}` });
+      }
+    });
+    db.maintenances.forEach(m => {
+      if (filterVehicleId !== 'ALL' && m.vehicleId !== filterVehicleId) return;
+      const v = getVehicle(m.vehicleId), st = mntStatus(m); if (!v || !st || st.level === 'ok') return;
+      out.push({ ...base(v), id: m.id, title: m.itemName + (m.type === 'mileage' ? ' 교체 주기' : ' 점검'), severity: st.level, detail: st.detail, key: -st.pct });
+    });
+    return out.sort((a, b) => (a.severity === 'urgent' ? 0 : 1) - (b.severity === 'urgent' ? 0 : 1) || a.key - b.key);
+  }
+
+  /* 연비: 가득 주유 ~ 가득 주유 사이 구간 (부분 주유는 합산) */
+  function calcEfficiencyPoints(vehId) {
+    const logs = db.expenses.filter(e => e.vehicleId === vehId && e.category === '주유/충전' && e.fuelAmount > 0)
+      .sort((a, b) => a.odometer - b.odometer || a.date.localeCompare(b.date));
+    const pts = []; let prevFull = null, acc = 0;
+    logs.forEach(l => {
+      if (prevFull) acc += l.fuelAmount;
+      if (l.full !== false) {
+        if (prevFull) {
+          const dist = l.odometer - prevFull.odometer;
+          if (dist > 30 && acc > 0) { const eff = dist / acc; if (eff >= 1.5 && eff <= 40) pts.push({ date: l.date, efficiency: +eff.toFixed(1), dist, vol: acc }); }
+        }
+        prevFull = l; acc = 0;
+      }
+    });
+    return pts;
+  }
+  function calculateFuelEfficiencySeries() {
+    const out = {};
+    getFilteredVehicles().forEach(v => {
+      out[v.id] = { vehicle: v, unit: effUnit(v), points: calcEfficiencyPoints(v.id).map(p => ({ ...p, vehicleName: v.name, color: v.color, unit: effUnit(v) })) };
+    });
+    return out;
+  }
+  function efficiencySummary() {          // 단위별 거리가중 평균
+    const g = { 'km/L': { d: 0, v: 0 }, 'km/kWh': { d: 0, v: 0 } };
+    Object.values(calculateFuelEfficiencySeries()).forEach(s => s.points.forEach(p => { g[s.unit].d += p.dist; g[s.unit].v += p.vol; }));
+    return Object.entries(g).filter(([, x]) => x.v > 0).map(([unit, x]) => `${(x.d / x.v).toFixed(1)} ${unit}`);
+  }
+  function fuelPriceSummary(list) {
+    const g = { L: { a: 0, v: 0 }, kWh: { a: 0, v: 0 } };
+    list.forEach(e => {
+      if (e.category !== '주유/충전' || !(e.fuelAmount > 0)) return;
+      const k = isEV(getVehicle(e.vehicleId)) ? 'kWh' : 'L'; g[k].a += e.amount; g[k].v += e.fuelAmount;
+    });
+    return Object.entries(g).filter(([, x]) => x.v > 0).map(([u, x]) => `${fmtNum(x.a / x.v)}원/${u}`);
+  }
+  function costPerKm() {
+    let spend = 0, dist = 0;
+    getFilteredVehicles().forEach(v => {
+      const list = db.expenses.filter(e => e.vehicleId === v.id && e.odometer > 0).sort((a, b) => a.odometer - b.odometer);
+      if (list.length < 2) return;
+      const d = list[list.length - 1].odometer - list[0].odometer; if (d <= 0) return;
+      spend += list.slice(1).reduce((s, e) => s + e.amount, 0); dist += d;
+    });
+    return dist >= 100 ? spend / dist : null;
+  }
+
+  /* ---------- 탭/렌더 ---------- */
+  function switchTab(tab) {
+    ui.activeTab = tab; saveUI();
+    ['dashboard', 'vehicles', 'expenses', 'maintenance'].forEach(t => $('view-' + t).classList.toggle('hidden', t !== tab));
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      const on = btn.dataset.nav === tab;
+      btn.className = 'nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all ' + (on ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-300 hover:bg-slate-800 hover:text-white');
+    });
+    document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+      const on = btn.dataset.nav === tab;
+      btn.classList.toggle('text-indigo-600', on); btn.classList.toggle('font-semibold', on); btn.classList.toggle('text-slate-500', !on);
+    });
+    window.scrollTo({ top: 0 });
+    renderAll();
+  }
+  function fabAction() {
+    if (ui.activeTab === 'maintenance') openMaintenanceModal();
+    else if (ui.activeTab === 'vehicles') openVehicleModal();
+    else openExpenseModal();
+  }
+  function selectVehicleFilter(id) { ui.selectedVehicleId = id; saveUI(); renderAll(); }
+
+  function renderAll() {
+    if (ui.selectedVehicleId !== 'ALL' && !getVehicle(ui.selectedVehicleId)) ui.selectedVehicleId = 'ALL';
+    renderVehicleSelector(); renderBadgesAndNotifications();
+    if (ui.activeTab === 'dashboard') renderDashboard();
+    else if (ui.activeTab === 'vehicles') renderVehiclesView();
+    else if (ui.activeTab === 'expenses') renderExpensesView();
+    else if (ui.activeTab === 'maintenance') renderMaintenanceView();
+  }
+
+  function renderVehicleSelector() {
+    const isAll = ui.selectedVehicleId === 'ALL';
+    let html = `<button onclick="selectVehicleFilter('ALL')" class="shrink-0 px-3.5 h-10 rounded-xl text-xs font-semibold flex items-center gap-2 ${isAll ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'}"><i class="fa-solid fa-layer-group"></i><span>전체 (${db.vehicles.length}대)</span></button>`;
+    db.vehicles.forEach(v => {
+      const on = ui.selectedVehicleId === v.id;
+      html += `<button onclick="selectVehicleFilter('${v.id}')" class="shrink-0 px-3.5 h-10 rounded-xl text-xs font-semibold flex items-center gap-2 border ${on ? 'bg-white text-slate-900 border-slate-900 ring-1 ring-slate-900' : 'bg-white text-slate-600 border-slate-200'}">
+        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${esc(v.color)}"></span><span>${esc(v.name)}</span><span class="text-[11px] text-slate-400 font-normal hidden sm:inline">${esc(v.plate)}</span></button>`;
+    });
+    $('vehicle-filter-container').innerHTML = html;
+    $('sidebar-car-count').textContent = db.vehicles.length;
+  }
+
+  function renderBadgesAndNotifications() {
+    const alerts = getAlerts('ALL'), n = alerts.length;
+    ['sidebar-alert-badge', 'desktop-bell-badge', 'mobile-bell-badge'].forEach(id => { const el = $(id); if (el) { el.textContent = n; el.classList.toggle('hidden', n === 0); } });
+    $('mobile-nav-badge').classList.toggle('hidden', n === 0);
+    const list = $('notification-drawer-list');
+    if (n === 0) {
+      list.innerHTML = `<div class="py-14 text-center"><div class="w-12 h-12 rounded-full bg-emerald-50 text-emerald-500 flex items-center justify-center mx-auto mb-3"><i class="fa-solid fa-check text-xl"></i></div>
+        <p class="text-sm font-bold text-slate-800">모든 차량 상태가 양호합니다!</p><p class="text-xs text-slate-500 mt-1">임박한 소모품 교체나 만기 알람이 없습니다.</p></div>`;
+    } else {
+      list.innerHTML = alerts.map(a => `
+        <div class="p-3.5 rounded-xl border ${a.severity === 'urgent' ? 'bg-rose-50/70 border-rose-200' : 'bg-amber-50/70 border-amber-200'}">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-bold px-2 py-0.5 rounded-md bg-white border border-slate-200/80 text-slate-700"><span class="w-2 h-2 rounded-full" style="background-color:${esc(a.vehicleColor)}"></span>${esc(a.vehicleName)}</span>
+            <span class="text-[11px] font-bold ${a.severity === 'urgent' ? 'text-rose-600' : 'text-amber-600'}">${a.severity === 'urgent' ? '긴급 점검' : '주의 알림'}</span>
+          </div>
+          <h4 class="text-sm font-bold text-slate-900 mt-1">${esc(a.title)}</h4>
+          <p class="text-xs text-slate-600 mt-0.5">${esc(a.detail)}</p>
+        </div>`).join('');
+    }
+  }
+
+  /* ---------- 대시보드 ---------- */
+  function renderDashboard() {
+    const expenses = getFilteredExpenses(), vehicles = getFilteredVehicles(), alerts = getAlerts(ui.selectedVehicleId);
+    $('dashboard-empty').classList.toggle('hidden', db.vehicles.length > 0);
+
+    const banner = $('dashboard-alert-banner');
+    if (alerts.length) {
+      banner.classList.remove('hidden');
+      $('banner-alert-count').textContent = `${alerts.length}건 확인 필요`;
+      $('banner-alert-text').textContent = `[${alerts[0].vehicleName}] ${alerts[0].title} — ${alerts[0].detail}`;
+    } else banner.classList.add('hidden');
+
+    const S = db.settings, nowKey = monthKey(), prevKey = shiftMonth(nowKey, -1);
+    const total = expenses.reduce((s, e) => s + e.amount, 0);
+    const firstKey = expenses.length ? expenses[expenses.length - 1].date.slice(0, 7) : nowKey;
+    const monthlyAvg = total / monthsSpan(firstKey, nowKey);
+    const cur = expenses.filter(e => e.date.startsWith(nowKey)).reduce((s, e) => s + e.amount, 0);
+    const prev = expenses.filter(e => e.date.startsWith(prevKey)).reduce((s, e) => s + e.amount, 0);
+    const odo = vehicles.reduce((s, v) => s + v.odometer, 0);
+    const fuelSpend = expenses.filter(e => e.category === '주유/충전').reduce((s, e) => s + e.amount, 0);
+    const fuelRatio = total > 0 ? Math.round(fuelSpend / total * 100) : 0;
+
+    $('kpi-total-expense').textContent = fmtWon(total);
+    $('kpi-monthly-avg').textContent = `월 평균 ${fmtWon(monthlyAvg)}`;
+    $('kpi-current-month').textContent = fmtWon(cur);
+
+    const bw = $('kpi-budget-wrap');
+    if (S.monthlyBudget > 0 && ui.selectedVehicleId === 'ALL') {
+      const pct = Math.round(cur / S.monthlyBudget * 100);
+      bw.classList.remove('hidden');
+      $('kpi-budget-bar').style.width = Math.min(100, pct) + '%';
+      $('kpi-budget-bar').className = 'h-full rounded-full transition-all duration-500 ' + (pct >= 100 ? 'bg-rose-500' : pct >= 80 ? 'bg-amber-500' : 'bg-emerald-500');
+      $('kpi-month-diff').textContent = pct >= 100 ? `예산 ${fmtNum(S.monthlyBudget / 10000)}만원 초과 (${pct}%)` : `예산 ${fmtNum(S.monthlyBudget / 10000)}만원 중 ${pct}%`;
+    } else {
+      bw.classList.add('hidden');
+      if (prev > 0) { const p = Math.round((cur - prev) / prev * 100); $('kpi-month-diff').textContent = `전월(${fmtWon(prev)}) 대비 ${p > 0 ? '+' : ''}${p}%`; }
+      else $('kpi-month-diff').textContent = '전월 지출 기록 없음';
+    }
+
+    $('kpi-total-odometer').textContent = `${fmtNum(odo)} km`;
+    const cpk = costPerKm();
+    $('kpi-vehicle-summary').textContent = (ui.selectedVehicleId === 'ALL' ? `${vehicles.length}대 합산` : (vehicles[0]?.plate || '')) + (cpk ? ` · 1km당 ${fmtNum(cpk)}원` : '');
+    const eff = efficiencySummary(), price = fuelPriceSummary(expenses);
+    $('kpi-avg-efficiency').textContent = eff.length ? eff.join(' / ') : '데이터 부족';
+    $('kpi-fuel-spend').textContent = `주유 비중 ${fuelRatio}%` + (price.length ? ` · 단가 ${price.join(' / ')}` : '');
+
+    const rc = $('dashboard-recent-expenses'), r5 = expenses.slice(0, 5);
+    rc.innerHTML = r5.length ? r5.map(expenseRowHTML).join('') : `<p class="text-xs text-slate-400 py-8 text-center">등록된 지출 내역이 없습니다.</p>`;
+
+    const mp = $('dashboard-maintenance-preview');
+    const mnts = db.maintenances.filter(m => ui.selectedVehicleId === 'ALL' || m.vehicleId === ui.selectedVehicleId)
+      .map(m => ({ m, st: mntStatus(m), v: getVehicle(m.vehicleId) })).filter(x => x.st && x.v).sort((a, b) => b.st.pct - a.st.pct).slice(0, 4);
+    mp.innerHTML = mnts.length ? mnts.map(({ m, st, v }) => {
+      const bar = st.level === 'urgent' ? 'bg-rose-500' : st.level === 'warning' ? 'bg-amber-500' : 'bg-emerald-500';
+      const tc = st.level === 'urgent' ? 'text-rose-600' : st.level === 'warning' ? 'text-amber-600' : 'text-slate-600';
+      return `<div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+        <div class="flex items-center justify-between gap-2 text-xs mb-1.5">
+          <div class="flex items-center gap-1.5 font-semibold text-slate-800 min-w-0"><span class="w-2 h-2 rounded-full shrink-0" style="background-color:${esc(v.color)}"></span><span class="truncate">${esc(v.name)} · ${esc(m.itemName)}</span></div>
+          <span class="font-bold shrink-0 ${tc}">${esc(st.label)}</span></div>
+        <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden"><div class="h-full rounded-full ${bar}" style="width:${Math.min(100, Math.max(3, st.pct))}%"></div></div></div>`;
+    }).join('') : `<p class="text-xs text-slate-400 py-8 text-center">등록된 소모품 관리 항목이 없습니다.</p>`;
+
+    renderAllCharts();
+  }
+
+  function expenseRowHTML(e) {
+    const v = getVehicle(e.vehicleId), color = CATEGORY_COLORS[e.category] || '#64748b';
+    const fuel = e.fuelAmount > 0 ? ` · ${e.fuelAmount}${fuelUnit(v)} · ${fmtNum(e.amount / e.fuelAmount)}원/${fuelUnit(v)}${e.full === false ? ' · 부분' : ''}` : '';
+    return `<button onclick="openExpenseModal(null,'${e.id}')" class="w-full text-left py-3 flex items-center justify-between gap-3 active:bg-slate-50">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-white text-sm" style="background-color:${color}"><i class="fa-solid ${CATEGORY_ICONS[e.category] || 'fa-receipt'}"></i></div>
+        <div class="min-w-0">
+          <p class="text-sm font-semibold text-slate-800 truncate">${esc(e.memo || e.category)}</p>
+          <p class="text-[11px] text-slate-400 mt-0.5 truncate"><span class="inline-block w-1.5 h-1.5 rounded-full mr-1" style="background-color:${esc(v?.color || '#94a3b8')}"></span>${esc(v?.name || '삭제된 차량')} · ${e.date}${esc(fuel)}</p>
+        </div>
+      </div>
+      <span class="text-sm font-bold text-slate-900 shrink-0 tabular">${fmtWon(e.amount)}</span></button>`;
+  }
+
+  /* ---------- D3 차트 ---------- */
+  const tooltip = d3.select('#d3-tooltip'); let tipTimer = null;
+  function showTip(ev, html) {
+    tooltip.html(html).classed('hidden', false);
+    const w = tooltip.node().offsetWidth || 140;
+    tooltip.style('left', Math.max(8, Math.min(window.innerWidth - w - 8, ev.clientX + 12)) + 'px').style('top', Math.max(8, ev.clientY - 52) + 'px');
+    clearTimeout(tipTimer);
+    if (ev.pointerType && ev.pointerType !== 'mouse') tipTimer = setTimeout(hideTip, 2600);
+  }
+  function hideTip() { tooltip.classed('hidden', true); }
+  function bindTip(sel, htmlFn, onOver, onOut) {
+    sel.on('pointerdown pointermove', function (ev, d) { showTip(ev, htmlFn(d)); onOver && onOver(this); })
+       .on('pointerleave', function (ev) { if (ev.pointerType === 'mouse') { hideTip(); onOut && onOut(this); } });
+  }
+  document.addEventListener('pointerdown', e => { if (!e.target.closest || !e.target.closest('svg')) hideTip(); });
+
+  function renderAllCharts() {
+    if (ui.activeTab !== 'dashboard') return;
+    drawMonthlyTrendChart(); drawCategoryDonutChart(); drawVehicleCompareChart(); drawFuelEfficiencyChart();
+  }
+  const emptyMsg = (el, msg) => { el.innerHTML = `<div class="h-full min-h-[120px] flex items-center justify-center text-xs text-slate-400 text-center px-4">${msg}</div>`; };
+
+  function drawMonthlyTrendChart() {
+    const container = $('chart-monthly-trend'), legendEl = $('legend-monthly-chart'); container.innerHTML = '';
+    const vs = getFilteredVehicles();
+    legendEl.innerHTML = vs.map(v => `<span class="inline-flex items-center gap-1.5 font-medium text-slate-600"><span class="w-2.5 h-2.5 rounded-sm" style="background-color:${esc(v.color)}"></span>${esc(v.name)}</span>`).join('');
+    if (!vs.length) return emptyMsg(container, '차량을 등록하면 월별 추이가 표시됩니다');
+    const width = container.clientWidth || 340, height = container.clientHeight || 240, m = { top: 12, right: 8, bottom: 26, left: 44 };
+    const iw = width - m.left - m.right, ih = height - m.top - m.bottom;
+    const nowKey = monthKey(), months = Array.from({ length: 6 }, (_, i) => shiftMonth(nowKey, i - 5));
+    const data = months.map(k => { const row = { month: k, label: Number(k.slice(5)) + '월' }; vs.forEach(v => { row[v.id] = db.expenses.filter(e => e.vehicleId === v.id && e.date.startsWith(k)).reduce((s, e) => s + e.amount, 0); }); return row; });
+    const series = d3.stack().keys(vs.map(v => v.id))(data);
+    const maxVal = d3.max(series, s => d3.max(s, d => d[1])) || 100000;
+    const svg = d3.select(container).append('svg').attr('width', width).attr('height', height);
+    const g = svg.append('g').attr('transform', `translate(${m.left},${m.top})`);
+    const x = d3.scaleBand().domain(data.map(d => d.label)).range([0, iw]).padding(0.35);
+    const y = d3.scaleLinear().domain([0, maxVal * 1.1]).nice().range([ih, 0]);
+    g.append('g').call(d3.axisLeft(y).ticks(4).tickSize(-iw).tickFormat('')).selectAll('line').attr('stroke', '#f1f5f9');
+    g.append('g').call(d3.axisLeft(y).ticks(4).tickFormat(d => d === 0 ? '0' : `${Math.round(d / 10000)}만`)).selectAll('text').attr('fill', '#64748b').attr('font-size', '11px');
+    g.append('g').attr('transform', `translate(0,${ih})`).call(d3.axisBottom(x)).selectAll('text').attr('fill', '#475569').attr('font-weight', '600').attr('font-size', '11px');
+    g.selectAll('.domain, .tick line').remove();
+    const rects = g.selectAll('.layer').data(series).enter().append('g').attr('fill', d => getVehicle(d.key)?.color || '#4f46e5')
+      .selectAll('rect').data(d => d.map(it => ({ ...it, vehicleId: d.key }))).enter().append('rect')
+      .attr('x', d => x(d.data.label)).attr('y', d => y(d[1])).attr('height', d => Math.max(0, y(d[0]) - y(d[1]))).attr('width', x.bandwidth()).attr('rx', 4);
+    bindTip(rects, d => `<div class="font-bold text-slate-200 mb-0.5">${d.data.month} · ${esc(getVehicle(d.vehicleId)?.name || '')}</div><div class="text-amber-300 font-bold">${fmtWon(d[1] - d[0])}</div>`,
+      el => d3.select(el).attr('opacity', .8), el => d3.select(el).attr('opacity', 1));
+  }
+
+  function drawCategoryDonutChart() {
+    const container = $('chart-category-donut'), legendEl = $('legend-category-donut'); container.innerHTML = '';
+    const expenses = getFilteredExpenses(), total = expenses.reduce((s, e) => s + e.amount, 0);
+    const catData = CATEGORIES.map(c => ({ category: c, value: expenses.filter(e => e.category === c).reduce((s, e) => s + e.amount, 0), color: CATEGORY_COLORS[c] })).filter(d => d.value > 0).sort((a, b) => b.value - a.value);
+    legendEl.innerHTML = catData.map(d => `<div class="flex items-center justify-between bg-slate-50 px-2.5 py-1.5 rounded-lg"><span class="inline-flex items-center gap-1.5 text-slate-600 truncate"><span class="w-2 h-2 rounded-full shrink-0" style="background-color:${d.color}"></span><span class="truncate">${esc(d.category)}</span></span><span class="font-bold text-slate-800 ml-1">${Math.round(d.value / total * 100)}%</span></div>`).join('');
+    if (!catData.length) return emptyMsg(container, '지출 데이터가 없습니다');
+    const size = Math.min(container.clientWidth || 210, 208), r = size / 2;
+    const svg = d3.select(container).append('svg').attr('width', size).attr('height', size).append('g').attr('transform', `translate(${r},${r})`);
+    const arc = d3.arc().innerRadius(r * 0.62).outerRadius(r - 6).cornerRadius(5);
+    const paths = svg.selectAll('path').data(d3.pie().value(d => d.value).sort(null).padAngle(0.03)(catData)).enter().append('path').attr('d', arc).attr('fill', d => d.data.color);
+    bindTip(paths, d => `<div class="font-bold">${esc(d.data.category)} (${Math.round(d.data.value / total * 100)}%)</div><div class="text-emerald-300 font-bold">${fmtWon(d.data.value)}</div>`,
+      el => d3.select(el).attr('opacity', .8), el => d3.select(el).attr('opacity', 1));
+    svg.append('text').attr('text-anchor', 'middle').attr('dy', '-0.3em').attr('font-size', '11px').attr('fill', '#64748b').text('총 합계');
+    svg.append('text').attr('text-anchor', 'middle').attr('dy', '1.0em').attr('font-size', '13px').attr('font-weight', '700').attr('fill', '#0f172a').text(`${fmtNum(total / 10000)}만원`);
+  }
+
+  function drawVehicleCompareChart() {
+    const container = $('chart-vehicle-compare'); container.innerHTML = '';
+    const data = db.vehicles.map(v => ({ id: v.id, name: v.name, plate: v.plate, color: v.color, total: db.expenses.filter(e => e.vehicleId === v.id).reduce((s, e) => s + e.amount, 0) })).sort((a, b) => b.total - a.total);
+    if (!data.length) { container.style.height = '120px'; return emptyMsg(container, '등록된 차량이 없습니다'); }
+    const rowH = 58, height = data.length * rowH + 8, width = container.clientWidth || 340;
+    container.style.height = height + 'px';
+    const m = { top: 4, right: 62, bottom: 4, left: 2 }, iw = width - m.left - m.right, max = d3.max(data, d => d.total) || 100000;
+    const x = d3.scaleLinear().domain([0, max * 1.05]).range([0, iw]);
+    const svg = d3.select(container).append('svg').attr('width', width).attr('height', height);
+    const g = svg.append('g').attr('transform', `translate(${m.left},${m.top})`);
+    const rows = g.selectAll('.row').data(data).enter().append('g').attr('transform', (d, i) => `translate(0,${i * rowH})`);
+    rows.append('text').attr('x', 0).attr('y', 14).attr('font-size', '12px').attr('font-weight', '700').attr('fill', '#1e293b').text(d => `${d.name} (${d.plate})`);
+    rows.append('rect').attr('x', 0).attr('y', 22).attr('width', iw).attr('height', 20).attr('rx', 8).attr('fill', '#f1f5f9');
+    const bars = rows.append('rect').attr('x', 0).attr('y', 22).attr('width', d => Math.max(8, x(d.total))).attr('height', 20).attr('rx', 8).attr('fill', d => d.color);
+    bindTip(bars, d => `<div class="font-bold">${esc(d.name)} (${esc(d.plate)})</div><div class="text-sky-300 font-bold">누적 지출: ${fmtWon(d.total)}</div>`);
+    rows.append('text').attr('x', iw + 8).attr('y', 37).attr('font-size', '12px').attr('font-weight', '700').attr('fill', '#334155').text(d => `${fmtNum(d.total / 10000)}만원`);
+  }
+
+  function drawFuelEfficiencyChart() {
+    const container = $('chart-fuel-efficiency'); container.innerHTML = '';
+    const list = Object.values(calculateFuelEfficiencySeries()).filter(s => s.points.length);
+    if (!list.length) return emptyMsg(container, '가득 주유 기록이 2회 이상 쌓이면<br>연비 추이 그래프가 표시됩니다.');
+    const width = container.clientWidth || 340, height = container.clientHeight || 240, m = { top: 14, right: 16, bottom: 26, left: 36 };
+    const iw = width - m.left - m.right, ih = height - m.top - m.bottom;
+    const all = list.flatMap(s => s.points), dates = Array.from(new Set(all.map(p => p.date))).sort();
+    const lo = Math.max(0, Math.floor(d3.min(all, d => d.efficiency) - 2)), hi = Math.ceil(d3.max(all, d => d.efficiency) + 2);
+    const svg = d3.select(container).append('svg').attr('width', width).attr('height', height);
+    const g = svg.append('g').attr('transform', `translate(${m.left},${m.top})`);
+    const x = d3.scalePoint().domain(dates).range([10, iw - 10]), y = d3.scaleLinear().domain([lo, hi]).range([ih, 0]);
+    g.append('g').call(d3.axisLeft(y).ticks(4).tickSize(-iw).tickFormat('')).selectAll('line').attr('stroke', '#f1f5f9');
+    g.append('g').call(d3.axisLeft(y).ticks(4)).selectAll('text').attr('fill', '#64748b').attr('font-size', '11px');
+    const every = Math.ceil(dates.length / 6);
+    g.append('g').attr('transform', `translate(0,${ih})`).call(d3.axisBottom(x).tickValues(dates.filter((_, i) => i % every === 0)).tickFormat(d => d.slice(5))).selectAll('text').attr('fill', '#64748b').attr('font-size', '10px');
+    g.selectAll('.domain, .tick line').remove();
+    const line = d3.line().x(d => x(d.date)).y(d => y(d.efficiency)).curve(d3.curveMonotoneX);
+    list.forEach(s => {
+      g.append('path').datum(s.points).attr('fill', 'none').attr('stroke', s.vehicle.color).attr('stroke-width', 2.5).attr('d', line);
+      const dots = g.selectAll(null).data(s.points).enter().append('circle').attr('cx', d => x(d.date)).attr('cy', d => y(d.efficiency)).attr('r', 5).attr('fill', '#fff').attr('stroke', s.vehicle.color).attr('stroke-width', 2.5);
+      bindTip(dots, d => `<div class="font-bold">${esc(d.vehicleName)} (${d.date})</div><div class="text-emerald-300 font-bold">구간 연비: ${d.efficiency} ${d.unit}</div><div class="text-slate-300">${fmtNum(d.dist)}km / ${d.vol.toFixed(1)}</div>`,
+        el => d3.select(el).attr('r', 7), el => d3.select(el).attr('r', 5));
+    });
+  }
+
+  /* ---------- 내 차고 ---------- */
+  function renderVehiclesView() {
+    const grid = $('vehicles-grid');
+    if (!db.vehicles.length) { grid.innerHTML = `<div class="col-span-full card p-10 text-center"><p class="text-sm font-bold text-slate-700">등록된 차량이 없습니다</p><button onclick="openVehicleModal()" class="btn btn-primary mt-4"><i class="fa-solid fa-plus"></i> 차량 등록</button></div>`; return; }
+    grid.innerHTML = db.vehicles.map(v => {
+      const spend = db.expenses.filter(e => e.vehicleId === v.id).reduce((s, e) => s + e.amount, 0);
+      const insD = v.insuranceExpiry ? daysUntil(v.insuranceExpiry) : null, inspD = v.inspectionDate ? daysUntil(v.inspectionDate) : null;
+      const insWarn = insD !== null && insD <= db.settings.insuranceDays, inspWarn = inspD !== null && inspD <= db.settings.inspectionDays;
+      return `<div class="card overflow-hidden flex flex-col justify-between">
+        <div><div class="h-2 w-full" style="background-color:${esc(v.color)}"></div>
+        <div class="p-4 sm:p-6">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap"><span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-slate-100 text-slate-700">${esc(v.plate)}</span><span class="text-xs font-medium text-slate-500">${esc(v.year)}년식 · ${esc(v.fuelType)}</span></div>
+              <h3 class="text-lg font-bold text-slate-900 mt-1.5 break-keep">${esc(v.name)}</h3>
+            </div>
+            <div class="flex items-center shrink-0">
+              <button onclick="openVehicleModal('${v.id}')" class="w-10 h-10 rounded-xl text-slate-400 active:bg-indigo-50 hover:text-indigo-600" aria-label="수정"><i class="fa-solid fa-pen-to-square"></i></button>
+              <button onclick="deleteVehicle('${v.id}')" class="w-10 h-10 rounded-xl text-slate-400 active:bg-rose-50 hover:text-rose-600" aria-label="삭제"><i class="fa-solid fa-trash-can"></i></button>
+            </div>
+          </div>
+          <div class="mt-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200/70">
+            <span class="text-[11px] font-semibold text-slate-500 block">현재 누적 주행거리</span>
+            <div class="flex items-center justify-between gap-3 mt-1">
+              <span class="text-xl font-bold text-slate-900 tabular">${fmtNum(v.odometer)} km</span>
+              <div class="flex items-center gap-1.5">
+                <input type="number" inputmode="numeric" id="quick-odo-${v.id}" value="${v.odometer}" class="inp !w-28 !min-h-[40px] !py-1 font-semibold" />
+                <button onclick="quickUpdateOdometer('${v.id}')" class="btn bg-slate-900 text-white !min-h-[40px] !px-3.5">갱신</button>
+              </div>
+            </div>
+          </div>
+          <div class="mt-3 grid grid-cols-3 gap-2 text-xs">
+            <div class="p-3 rounded-xl border border-slate-100 bg-slate-50/50"><span class="text-slate-400 block mb-0.5">누적 지출</span><span class="font-bold text-slate-800 break-keep">${fmtWon(spend)}</span></div>
+            <div class="p-3 rounded-xl border ${insWarn ? 'border-rose-200 bg-rose-50/50' : 'border-slate-100 bg-slate-50/50'}"><span class="text-slate-400 block mb-0.5">보험 만기</span><span class="font-bold ${insWarn ? 'text-rose-600' : 'text-slate-800'}">${v.insuranceExpiry ? `${v.insuranceExpiry.slice(5)} (${insD >= 0 ? 'D-' + insD : '만료'})` : '미등록'}</span></div>
+            <div class="p-3 rounded-xl border ${inspWarn ? 'border-amber-200 bg-amber-50/50' : 'border-slate-100 bg-slate-50/50'}"><span class="text-slate-400 block mb-0.5">정기검사</span><span class="font-bold ${inspWarn ? 'text-amber-600' : 'text-slate-800'}">${v.inspectionDate ? `${v.inspectionDate.slice(2)}` : '미등록'}</span></div>
+          </div>
+        </div></div>
+        <div class="px-4 sm:px-6 py-3 bg-slate-50/80 border-t border-slate-100 flex items-center justify-between">
+          <button onclick="selectVehicleFilter('${v.id}'); switchTab('dashboard');" class="text-xs font-semibold text-indigo-600 py-2">이 차량 분석 보기 &rarr;</button>
+          <button onclick="openExpenseModal('${v.id}')" class="text-xs font-semibold text-slate-600 py-2"><i class="fa-solid fa-plus mr-1"></i>지출 기록</button>
+        </div></div>`;
+    }).join('');
+  }
+
+  /* ---------- 지출 목록 ---------- */
+  function periodStart(p) {
+    if (p === 'MONTH') return monthKey() + '-01';
+    if (p === '3M') return shiftMonth(monthKey(), -2) + '-01';
+    if (p === 'YEAR') return new Date().getFullYear() + '-01-01';
+    return '';
+  }
+  function getExpenseViewList(ignoreFilters) {
+    let list = getFilteredExpenses(); if (ignoreFilters) return list;
+    const q = ($('expense-search-input')?.value || '').trim().toLowerCase(), start = periodStart(ui.expensePeriod);
+    if (start) list = list.filter(e => e.date >= start);
+    if (ui.expenseCategoryFilter !== 'ALL') list = list.filter(e => e.category === ui.expenseCategoryFilter);
+    if (q) list = list.filter(e => (e.memo || '').toLowerCase().includes(q) || e.category.toLowerCase().includes(q) || (getVehicle(e.vehicleId)?.name || '').toLowerCase().includes(q));
+    return list;
+  }
+  function setPeriod(p) { ui.expensePeriod = p; saveUI(); renderExpensesView(); }
+  function setExpenseCategoryFilter(c) { ui.expenseCategoryFilter = c; saveUI(); renderExpensesView(); }
+
+  function renderExpensesView() {
+    $('expense-period-filters').innerHTML = PERIODS.map(([k, l]) => `<button onclick="setPeriod('${k}')" class="chip ${ui.expensePeriod === k ? 'on' : ''}">${l}</button>`).join('');
+    $('expense-category-filters').innerHTML = ['ALL', ...CATEGORIES].map(c => `<button onclick="setExpenseCategoryFilter('${c}')" class="chip ${ui.expenseCategoryFilter === c ? 'on' : ''}">${c === 'ALL' ? '전체' : c}</button>`).join('');
+    const list = getExpenseViewList();
+    $('filtered-expense-count').textContent = `${list.length}건`;
+    $('filtered-expense-sum').textContent = fmtWon(list.reduce((s, e) => s + e.amount, 0));
+    const box = $('expenses-list'), empty = $('expenses-empty-state');
+    if (!list.length) { box.innerHTML = ''; empty.classList.remove('hidden'); return; }
+    empty.classList.add('hidden');
+    const groups = {}; list.forEach(e => (groups[e.date.slice(0, 7)] ||= []).push(e));
+    box.innerHTML = Object.keys(groups).sort().reverse().map(k => {
+      const items = groups[k], sum = items.reduce((s, e) => s + e.amount, 0);
+      return `<div><div class="flex items-center justify-between px-1 mb-1.5"><span class="text-xs font-bold text-slate-500">${k.slice(0, 4)}년 ${Number(k.slice(5))}월</span><span class="text-xs font-semibold text-slate-500 tabular">${fmtWon(sum)}</span></div>
+        <div class="card px-4 divide-y divide-slate-100">${items.map(expenseRowHTML).join('')}</div></div>`;
+    }).join('');
+  }
+
+  /* ---------- 소모품 ---------- */
+  function renderMaintenanceView() {
+    const grid = $('maintenance-grid');
+    const items = db.maintenances.filter(m => ui.selectedVehicleId === 'ALL' || m.vehicleId === ui.selectedVehicleId);
+    if (!items.length) { grid.innerHTML = `<div class="col-span-full card p-12 text-center"><p class="text-sm font-bold text-slate-700">등록된 소모품 알람 항목이 없습니다.</p><p class="text-xs text-slate-500 mt-1">엔진오일, 타이어, 필터 등의 교체 주기를 등록해보세요.</p></div>`; return; }
+    grid.innerHTML = items.map(m => {
+      const v = getVehicle(m.vehicleId), st = mntStatus(m); if (!v || !st) return '';
+      const badge = st.level === 'urgent' ? 'bg-rose-100 text-rose-700' : st.level === 'warning' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700';
+      const bar = st.level === 'urgent' ? 'bg-rose-500' : st.level === 'warning' ? 'bg-amber-500' : 'bg-emerald-500';
+      return `<div class="card p-4 sm:p-5 flex flex-col justify-between gap-4">
+        <div>
+          <div class="flex items-center justify-between gap-2"><span class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 min-w-0"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${esc(v.color)}"></span><span class="truncate">${esc(v.name)}</span></span><span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${badge}">${esc(st.label)}</span></div>
+          <h3 class="text-base font-bold text-slate-900 mt-2">${esc(m.itemName)}</h3>
+          <p class="text-xs text-slate-500 mt-0.5">${esc(st.sub)}</p>
+          ${m.memo ? `<p class="text-xs text-slate-400 mt-1"><i class="fa-regular fa-note-sticky mr-1"></i>${esc(m.memo)}</p>` : ''}
+          <div class="mt-3"><div class="flex justify-between text-[11px] font-semibold text-slate-500 mb-1"><span>소모율 / 진행도</span><span>${st.pct}%</span></div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full rounded-full ${bar} transition-all duration-500" style="width:${Math.min(100, Math.max(4, st.pct))}%"></div></div></div>
+        </div>
+        <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+          <div class="flex items-center">
+            <button onclick="openMaintenanceModal('${m.id}')" class="w-10 h-10 rounded-xl text-slate-400 active:bg-indigo-50 hover:text-indigo-600" aria-label="수정"><i class="fa-solid fa-pen-to-square"></i></button>
+            <button onclick="deleteMaintenance('${m.id}')" class="w-10 h-10 rounded-xl text-slate-400 active:bg-rose-50 hover:text-rose-600" aria-label="삭제"><i class="fa-solid fa-trash-can"></i></button>
+          </div>
+          <button onclick="renewMaintenanceItem('${m.id}')" class="btn bg-indigo-50 text-indigo-700 !min-h-[40px]"><i class="fa-solid fa-rotate"></i> 교체/갱신 완료</button>
+        </div></div>`;
+    }).join('');
+  }
+
+  /* ---------- 차량 CRUD ---------- */
+  function openVehicleModal(editId = null) {
+    $('form-vehicle').reset();
+    if (editId) {
+      const v = getVehicle(editId); if (!v) return;
+      $('modal-vehicle-title').textContent = '차량 정보 수정';
+      $('veh-id').value = v.id; $('veh-name').value = v.name; $('veh-plate').value = v.plate; $('veh-year').value = v.year; $('veh-fuel').value = v.fuelType;
+      $('veh-odometer').value = v.odometer; $('veh-insurance').value = v.insuranceExpiry || ''; $('veh-inspection').value = v.inspectionDate || '';
+      const r = document.querySelector(`input[name="vehColor"][value="${v.color}"]`); if (r) r.checked = true;
+    } else {
+      $('modal-vehicle-title').textContent = '새 차량 등록'; $('veh-id').value = '';
+      const used = new Set(db.vehicles.map(v => v.color)), radios = [...document.querySelectorAll('input[name="vehColor"]')];
+      (radios.find(r => !used.has(r.value)) || radios[0]).checked = true;      // 안 쓴 색 우선
+      $('veh-year').value = new Date().getFullYear();
+    }
+    openModal('modal-vehicle');
+  }
+  function handleSaveVehicle(e) {
+    e.preventDefault();
+    const id = $('veh-id').value;
+    const p = { name: $('veh-name').value.trim(), plate: $('veh-plate').value.trim(), year: Number($('veh-year').value), fuelType: $('veh-fuel').value,
+      odometer: Number($('veh-odometer').value), insuranceExpiry: $('veh-insurance').value, inspectionDate: $('veh-inspection').value,
+      color: document.querySelector('input[name="vehColor"]:checked')?.value || '#4f46e5' };
+    if (id) { const i = db.vehicles.findIndex(v => v.id === id); if (i > -1) db.vehicles[i] = { ...db.vehicles[i], ...p }; showToast('차량 정보를 수정했습니다.'); }
+    else {
+      const nid = uid('veh'); db.vehicles.push({ id: nid, ...p });
+      db.maintenances.push({ id: uid('mnt'), vehicleId: nid, itemName: '엔진오일 및 필터 교환', type: 'mileage', lastMileage: p.odometer, intervalMileage: 10000, dueDate: '', memo: '신규 등록 기본 알람' });
+      showToast(`${p.name} 차량을 등록했습니다.`);
+    }
+    closeModal('modal-vehicle'); commit();
+  }
+  function quickUpdateOdometer(id) {
+    const v = getVehicle(id), n = Number($('quick-odo-' + id).value);
+    if (!v || isNaN(n) || n < 0) return;
+    if (n < v.odometer) { showToast('현재 값보다 작게는 갱신할 수 없습니다. (수정 버튼에서 직접 변경)', 'warning'); return; }
+    v.odometer = n; commit(); showToast(`${v.name} 주행거리를 ${fmtNum(n)}km로 갱신했습니다.`);
+  }
+  function deleteVehicle(id) {
+    const v = getVehicle(id); if (!v) return;
+    openConfirmModal('차량 삭제', `'${v.name} (${v.plate})'와 관련된 지출·소모품 기록이 모두 삭제됩니다. 계속할까요?`, () => {
+      const snap = { v, i: db.vehicles.indexOf(v), ex: db.expenses.filter(e => e.vehicleId === id), mn: db.maintenances.filter(m => m.vehicleId === id) };
+      db.vehicles = db.vehicles.filter(x => x.id !== id); db.expenses = db.expenses.filter(e => e.vehicleId !== id); db.maintenances = db.maintenances.filter(m => m.vehicleId !== id);
+      if (ui.selectedVehicleId === id) ui.selectedVehicleId = 'ALL';
+      commit();
+      showToast('차량을 삭제했습니다.', 'info', { duration: 6000, action: { label: '실행취소', onClick: () => { db.vehicles.splice(Math.min(snap.i, db.vehicles.length), 0, snap.v); db.expenses.push(...snap.ex); db.maintenances.push(...snap.mn); commit(); } } });
+    }, '삭제');
+  }
+
+  /* ---------- 지출 CRUD ---------- */
+  function setExpCategory(cat) {
+    $('exp-category').value = cat;
+    $('exp-category-chips').innerHTML = CATEGORIES.map(c => `<button type="button" onclick="setExpCategory('${c}')" class="cat-chip ${c === cat ? 'on' : ''}" ${c === cat ? `style="background-color:${CATEGORY_COLORS[c]}"` : ''}><i class="fa-solid ${CATEGORY_ICONS[c]} text-[11px]"></i>${c}</button>`).join('');
+    $('exp-fuel-group').classList.toggle('hidden', cat !== '주유/충전');
+  }
+  function openExpenseModal(preVehId = null, editId = null) {
+    if (!db.vehicles.length) { showToast('먼저 차량을 등록해 주세요.', 'warning'); openVehicleModal(); return; }
+    $('exp-vehicle').innerHTML = db.vehicles.map(v => `<option value="${esc(v.id)}">${esc(v.name)} (${esc(v.plate)})</option>`).join('');
+    const e = editId ? db.expenses.find(x => x.id === editId) : null;
+    $('exp-id').value = e ? e.id : '';
+    $('modal-expense-title').textContent = e ? '지출 내역 수정' : '지출 / 주유 기록';
+    $('exp-delete-btn').classList.toggle('hidden', !e);
+    if (e) {
+      $('exp-vehicle').value = e.vehicleId; $('exp-date').value = e.date; $('exp-amount').value = e.amount; $('exp-odometer').value = e.odometer;
+      $('exp-fuel-amount').value = e.fuelAmount > 0 ? e.fuelAmount : ''; $('exp-full').checked = e.full !== false; $('exp-memo').value = e.memo || '';
+      setExpCategory(e.category);
+    } else {
+      $('exp-vehicle').value = preVehId || (ui.selectedVehicleId !== 'ALL' ? ui.selectedVehicleId : db.vehicles[0].id);
+      $('exp-date').value = todayStr(); $('exp-amount').value = ''; $('exp-fuel-amount').value = ''; $('exp-full').checked = true; $('exp-memo').value = '';
+      setExpCategory('주유/충전'); onExpenseVehicleChange();
+    }
+    updateFuelLabel(); updateUnitPrice(); openModal('modal-expense');
+  }
+  function onExpenseVehicleChange() {
+    if (!$('exp-id').value) { const v = getVehicle($('exp-vehicle').value); if (v) $('exp-odometer').value = v.odometer; }
+    updateFuelLabel(); updateUnitPrice();
+  }
+  function updateFuelLabel() { const v = getVehicle($('exp-vehicle').value); $('exp-fuel-label').textContent = isEV(v) ? '충전량 (kWh)' : '주유량 (L)'; }
+  function updateUnitPrice() {
+    const a = Number($('exp-amount').value), f = Number($('exp-fuel-amount').value), v = getVehicle($('exp-vehicle').value);
+    $('exp-unit-price').textContent = a > 0 && f > 0 ? `단가 약 ${fmtNum(a / f)}원/${fuelUnit(v)}` : '';
+  }
+  function handleSaveExpense(ev) {
+    ev.preventDefault();
+    const id = $('exp-id').value, category = $('exp-category').value;
+    const obj = { id: id || uid('exp'), vehicleId: $('exp-vehicle').value, date: $('exp-date').value, category, amount: Number($('exp-amount').value), odometer: Number($('exp-odometer').value),
+      fuelAmount: category === '주유/충전' ? Number($('exp-fuel-amount').value || 0) : 0, full: category === '주유/충전' ? $('exp-full').checked : true,
+      memo: $('exp-memo').value.trim() };
+    if (id) { const i = db.expenses.findIndex(x => x.id === id); if (i > -1) db.expenses[i] = obj; } else db.expenses.push(obj);
+    const v = getVehicle(obj.vehicleId); if (v && obj.odometer > v.odometer) v.odometer = obj.odometer;
+    closeModal('modal-expense'); commit(); showToast(id ? '지출 내역을 수정했습니다.' : '지출 내역을 기록했습니다.');
+  }
+  function deleteExpenseFromForm() { const id = $('exp-id').value; closeModal('modal-expense'); deleteExpense(id); }
+  function deleteExpense(id) {
+    const i = db.expenses.findIndex(e => e.id === id); if (i < 0) return;
+    const [item] = db.expenses.splice(i, 1); commit();
+    showToast('지출 내역을 삭제했습니다.', 'info', { duration: 5500, action: { label: '실행취소', onClick: () => { db.expenses.splice(Math.min(i, db.expenses.length), 0, item); commit(); } } });
+  }
+
+  /* ---------- 소모품 CRUD ---------- */
+  function openMaintenanceModal(editId = null) {
+    if (!db.vehicles.length) { showToast('먼저 차량을 등록해 주세요.', 'warning'); openVehicleModal(); return; }
+    $('mnt-vehicle').innerHTML = db.vehicles.map(v => `<option value="${esc(v.id)}">${esc(v.name)} (${esc(v.plate)})</option>`).join('');
+    const m = editId ? db.maintenances.find(x => x.id === editId) : null;
+    $('mnt-id').value = m ? m.id : ''; $('modal-maintenance-title').textContent = m ? '알람 항목 수정' : '소모품 / 정기 일정 알람 추가';
+    if (m) {
+      $('mnt-vehicle').value = m.vehicleId; $('mnt-name').value = m.itemName; $('mnt-type').value = m.type; $('mnt-last-mileage').value = m.lastMileage || 0;
+      $('mnt-interval').value = m.intervalMileage || 10000; $('mnt-due-date').value = m.dueDate || ''; $('mnt-memo').value = m.memo || '';
+    } else {
+      if (ui.selectedVehicleId !== 'ALL') $('mnt-vehicle').value = ui.selectedVehicleId;
+      $('mnt-name').value = ''; $('mnt-type').value = 'mileage'; $('mnt-interval').value = 10000; $('mnt-due-date').value = addDays(todayStr(), 90); $('mnt-memo').value = '';
+      onMntVehicleChange();
+    }
+    toggleMaintenanceTypeFields(); openModal('modal-maintenance');
+  }
+  function onMntVehicleChange() { if ($('mnt-id').value) return; const v = getVehicle($('mnt-vehicle').value); if (v) $('mnt-last-mileage').value = v.odometer; }
+  function toggleMaintenanceTypeFields() {
+    const t = $('mnt-type').value; $('mnt-mileage-fields').classList.toggle('hidden', t !== 'mileage'); $('mnt-date-fields').classList.toggle('hidden', t !== 'date');
+    $('mnt-due-date').required = t === 'date';
+  }
+  function handleSaveMaintenance(e) {
+    e.preventDefault();
+    const id = $('mnt-id').value, prev = id ? db.maintenances.find(x => x.id === id) : null;
+    const obj = { ...(prev || {}), id: id || uid('mnt'), vehicleId: $('mnt-vehicle').value, itemName: $('mnt-name').value.trim(), type: $('mnt-type').value,
+      lastMileage: Number($('mnt-last-mileage').value || 0), intervalMileage: Number($('mnt-interval').value || 10000), dueDate: $('mnt-due-date').value, memo: $('mnt-memo').value.trim() };
+    if (id) { const i = db.maintenances.findIndex(x => x.id === id); db.maintenances[i] = obj; } else db.maintenances.push(obj);
+    closeModal('modal-maintenance'); commit(); showToast(id ? '알람 항목을 수정했습니다.' : '새 알람을 등록했습니다.');
+  }
+  function renewMaintenanceItem(id) {
+    const m = db.maintenances.find(x => x.id === id); if (!m) return; const v = getVehicle(m.vehicleId);
+    if (m.type === 'mileage' && v) { m.lastMileage = v.odometer; showToast(`${m.itemName}: 기준을 ${fmtNum(v.odometer)}km로 초기화했습니다.`); }
+    else if (m.type === 'date') { const d = new Date(); d.setFullYear(d.getFullYear() + 1); m.dueDate = fmtDate(d); showToast(`${m.itemName}: 다음 예정일을 ${m.dueDate}로 갱신했습니다.`); }
+    m.lastDate = todayStr(); commit();
+  }
+  function deleteMaintenance(id) {
+    const i = db.maintenances.findIndex(m => m.id === id); if (i < 0) return;
+    const [item] = db.maintenances.splice(i, 1); commit();
+    showToast('알람 항목을 삭제했습니다.', 'info', { duration: 5500, action: { label: '실행취소', onClick: () => { db.maintenances.splice(Math.min(i, db.maintenances.length), 0, item); commit(); } } });
+  }
+
+  /* ---------- 설정 ---------- */
+  function openSettings() {
+    const g = guessRepo(), S = db.settings;
+    $('gh-owner').value = gh.owner || g.owner; $('gh-repo').value = gh.repo || g.repo; $('gh-branch').value = gh.branch || 'main';
+    $('gh-path').value = gh.path && gh.path !== 'data.json' ? gh.path : (g.dir ? g.dir + '/data.json' : 'data.json'); $('gh-token').value = gh.token || '';
+    $('set-budget').value = S.monthlyBudget; $('set-ins').value = S.insuranceDays; $('set-insp').value = S.inspectionDays; $('set-date').value = S.dateDays; $('set-mile').value = S.mileagePct;
+    $('set-notify').checked = !!S.notify;
+    refreshSyncChip(); refreshEncStatus(); openModal('modal-settings');
+  }
+  async function saveGhSettings(test) {
+    gh = { token: $('gh-token').value.trim(), owner: $('gh-owner').value.trim(), repo: $('gh-repo').value.trim(), branch: $('gh-branch').value.trim() || 'main', path: $('gh-path').value.trim().replace(/^\/+/, '') || 'data.json' };
+    await persistGh(); localStorage.removeItem(LS_SHA); refreshSyncChip();
+    if (!test) { showToast('연결 정보를 저장했습니다.'); if (ghReady() && isDirty) scheduleSync(); return; }
+    if (!ghReady()) { showToast('계정, 저장소, 토큰을 모두 입력해 주세요.', 'warning'); return; }
+    try {
+      const r = await ghGetFile();
+      if (r) { localStorage.setItem(LS_SHA, r.sha); showToast('연결 성공! 저장소의 data.json을 확인했습니다.'); }
+      else showToast('연결 성공. data.json이 아직 없어 첫 저장 때 새로 만듭니다.', 'info', { duration: 4500 });
+    } catch (e) { showToast('연결 실패: ' + e.message, 'danger', { duration: 5000 }); }
+  }
+  function disconnectGh() { gh.token = ''; persistGh(); $('gh-token').value = ''; refreshSyncChip(); showToast('토큰을 삭제했습니다.', 'info'); }
+  function saveSettingsForm() {
+    const num = (id, d, lo, hi) => { const n = Number($(id).value); return isFinite(n) && $(id).value !== '' ? Math.min(hi, Math.max(lo, n)) : d; };
+    const S = db.settings; S.monthlyBudget = num('set-budget', 0, 0, 1e9); S.insuranceDays = num('set-ins', 30, 1, 365); S.inspectionDays = num('set-insp', 45, 1, 365);
+    S.dateDays = num('set-date', 30, 1, 365); S.mileagePct = num('set-mile', 80, 50, 100); S.notify = $('set-notify').checked;
+    if (S.notify && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission();
+    commit(); showToast('기준을 저장했습니다.');
+  }
+  function confirmWipeData() {
+    openConfirmModal('모든 데이터 지우기', '차량·지출·소모품 기록을 모두 삭제합니다. (설정값은 유지) 계속할까요?', () => {
+      const snapshot = JSON.parse(JSON.stringify(db)); const s = db.settings;
+      db = emptyData(); db.settings = s; ui.selectedVehicleId = 'ALL'; saveUI(); closeModal('modal-settings'); commit();
+      showToast('모든 데이터를 지웠습니다.', 'info', { duration: 7000, action: { label: '실행취소', onClick: () => { db = normalize(snapshot); commit(); } } });
+    }, '모두 지우기');
+  }
+
+  /* ---------- 내보내기 / 가져오기 ---------- */
+  function downloadBlob(text, filename, mime) {
+    const url = URL.createObjectURL(new Blob([text], { type: mime })), a = document.createElement('a');
+    a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+  async function exportDataJSON() {
+    downloadBlob(JSON.stringify(sessionPass ? await encryptJSON(db) : db, null, 2), 'data.json', 'application/json');
+    showToast('data.json을 저장했습니다. 저장소의 같은 파일과 교체하세요.', 'success', { duration: 4500 });
+  }
+  function importDataJSON(ev) {
+    const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
+    const r = new FileReader();
+    r.onload = async () => {
+      try {
+        let j = JSON.parse(r.result);
+        if (isEnvelope(j)) { const pw = sessionPass || prompt('이 파일의 암호를 입력하세요'); if (!pw) return; j = await decryptEnvelope(j, pw); }
+        if (!j || !Array.isArray(j.vehicles)) throw new Error('형식 오류');
+        openConfirmModal('데이터 불러오기', `파일의 데이터(차량 ${j.vehicles.length}대, 지출 ${(j.expenses || []).length}건)로 현재 데이터를 교체합니다. 계속할까요?`, () => {
+          db = normalize(j); closeModal('modal-settings'); commit(); showToast('데이터를 불러왔습니다.');
+        }, '교체');
+      } catch (e) { showToast('올바른 data.json이 아니거나 암호가 틀렸습니다.', 'danger'); }
+    };
+    r.readAsText(f);
+  }
+  function exportCSV(all) {
+    const list = getExpenseViewList(all === true).slice().sort((a, b) => a.date.localeCompare(b.date));
+    if (!list.length) { showToast('내보낼 내역이 없습니다.', 'warning'); return; }
+    const cell = (v, safe) => { let s = String(v ?? ''); if (safe && /^[=+\-@]/.test(s)) s = "'" + s; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    const rows = [['날짜', '차량', '번호판', '카테고리', '금액(원)', '주행거리(km)', '주유/충전량', '단위', '가득', '메모']];
+    list.forEach(e => { const v = getVehicle(e.vehicleId); rows.push([e.date, v?.name || '', v?.plate || '', e.category, e.amount, e.odometer, e.fuelAmount || '', e.fuelAmount ? fuelUnit(v) : '', e.fuelAmount ? (e.full === false ? 'N' : 'Y') : '', e.memo]); });
+    downloadBlob('\uFEFF' + rows.map(r => r.map((c, i) => cell(c, i === 1 || i === 9)).join(',')).join('\r\n'), `AutoFleet_지출_${todayStr()}.csv`, 'text/csv;charset=utf-8');
+    showToast(`${list.length}건을 CSV로 저장했습니다.`);
+  }
+  function exportICS() {
+    const ev = [];
+    db.vehicles.forEach(v => {
+      if (v.insuranceExpiry) ev.push({ uid: 'ins-' + v.id, date: v.insuranceExpiry, title: `[${v.name}] 자동차 보험 만기`, desc: `번호판 ${v.plate}` });
+      if (v.inspectionDate) ev.push({ uid: 'insp-' + v.id, date: v.inspectionDate, title: `[${v.name}] 정기검사 예정일`, desc: `번호판 ${v.plate}` });
+    });
+    db.maintenances.forEach(m => { const v = getVehicle(m.vehicleId); if (v && m.type === 'date' && m.dueDate) ev.push({ uid: 'mnt-' + m.id, date: m.dueDate, title: `[${v.name}] ${m.itemName}`, desc: m.memo || '' }); });
+    const ok = ev.filter(e => daysUntil(e.date) >= -30);
+    if (!ok.length) { showToast('캘린더에 추가할 날짜 일정이 없습니다.', 'warning'); return; }
+    const esc2 = s => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n'), d8 = s => s.replace(/-/g, '');
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//AutoFleet Pro//KO', 'CALSCALE:GREGORIAN'];
+    ok.forEach(e => {
+      lines.push('BEGIN:VEVENT', `UID:${e.uid}@autofleet`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${d8(e.date)}`, `DTEND;VALUE=DATE:${d8(addDays(e.date, 1))}`, `SUMMARY:${esc2(e.title)}`);
+      if (e.desc) lines.push(`DESCRIPTION:${esc2(e.desc)}`);
+      [['-P6DT15H', '7일 전'], ['-PT15H', '하루 전'], ['PT9H', '오늘']].forEach(([t, l]) => lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc2(e.title)} (${l})`, `TRIGGER:${t}`, 'END:VALARM'));
+      lines.push('END:VEVENT');
+    });
+    lines.push('END:VCALENDAR');
+    downloadBlob(lines.join('\r\n'), 'AutoFleet_일정.ics', 'text/calendar;charset=utf-8');
+    showToast(`${ok.length}개 일정을 내보냈습니다. 열어서 캘린더에 추가하세요.`, 'success', { duration: 4500 });
+  }
+
+  /* ---------- 시작 ---------- */
+  let resizeTimer;
+  window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(renderAllCharts, 180); });
+  window.addEventListener('orientationchange', () => setTimeout(renderAllCharts, 300));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && isDirty && ghReady()) syncNow(false); });
+  window.addEventListener('DOMContentLoaded', boot);
+  </script>
+</body>
+</html>
