@@ -1,0 +1,44 @@
+name: 노무사 훈련실 PWA 자동 배포
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: nomusa-pages
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: 소스 받기
+        uses: actions/checkout@v6
+
+      - name: Pages 설정
+        uses: actions/configure-pages@v5
+
+      - name: 신규 버전 생성
+        run: |
+          python3 tools/build.py --source app.html --out _site --label "1.0.${GITHUB_RUN_NUMBER}" --notes "$(cat release-notes.txt)"
+          node --check _site/sw.js
+          node --check _site/pwa.js
+
+      - name: 배포 파일 업로드
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+      - name: GitHub Pages 배포
+        id: deployment
+        uses: actions/deploy-pages@v4
