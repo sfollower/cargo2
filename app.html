@@ -1726,20 +1726,35 @@ body.tb-note-open #tb-note-pane{display:block;position:relative;min-width:0;min-
 @media(max-width:640px){#st-body{padding:10px;gap:9px}.st-filter{grid-template-columns:1fr;gap:5px}.st-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.st-kpi{padding:10px}.st-grid{grid-template-columns:1fr;gap:9px}.st-card{padding:12px}.st-dialog-head{padding:12px}.st-dialog-head h2{font-size:20px}.st-donut-row{justify-content:center}.st-heat-block{--cell:14px}.st-barhead{align-items:start}.st-graph-launch{padding:5px!important}}
 
 </style>
+<style id="header-icon-refresh">
+/* Icon-only header: no network fonts, unaffected by skin selection. */
+.topbar .topbar-inner{gap:10px}
+.topbar .brand.brand-icon-only{flex:0 0 auto;min-width:0;max-width:none;gap:0}
+.topbar .brand.brand-icon-only .brand-badge{display:grid!important;place-items:center;width:43px;height:43px;border-radius:13px;flex:0 0 43px;max-width:none;line-height:1;color:#fff;background:var(--skin-hero,linear-gradient(145deg,#245e8c,#153655))}
+.topbar .hdr-logo{width:26px;height:26px;display:block}
+.topbar .top-actions{align-items:center;gap:6px;min-width:0;justify-content:flex-end}
+.topbar .top-actions .hdr-icon-btn{position:relative;display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 44px;width:44px;min-width:44px;height:44px;min-height:44px!important;padding:0!important;border-radius:11px;line-height:1;cursor:pointer;touch-action:manipulation}
+.topbar .hdr-icon{display:block;width:23px;height:23px;pointer-events:none;flex-shrink:0}
+.topbar .hdr-icon-btn:focus-visible{outline:2px solid var(--pri,#2685a1);outline-offset:3px}
+.topbar .hdr-icon-btn:hover{border-color:var(--pri,#2685a1);color:var(--pri,#2685a1)}
+.topbar #tb-toggle[aria-pressed="true"]{color:var(--on-pri,#fff);background:var(--pri,#2685a1)}
+.topbar .hdr-count[hidden]{display:none!important}
+.topbar .hdr-count{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;box-sizing:border-box;padding:0 3px;border-radius:10px;border:1px solid var(--surface,#fff);background:#c83a49;color:white;display:grid;place-items:center;font-size:10px;font-weight:750;line-height:1;pointer-events:none}
+.topbar .hdr-count[data-state="pending"]{background:#376ca5}
+@media(max-width:520px){.topbar .topbar-inner{gap:5px!important;padding:7px 8px!important;align-items:center}.topbar .top-actions{gap:4px!important}.topbar .brand.brand-icon-only .brand-badge{width:40px;height:40px;flex-basis:40px}.topbar .top-actions .hdr-icon-btn{flex-basis:42px;width:42px;min-width:42px;height:42px;min-height:42px!important}}
+@media(max-width:360px){.topbar .top-actions{flex-wrap:wrap;row-gap:7px!important}}
+</style>
 </head>
 <body>
 
 <!-- 상단 네비게이션 바 -->
 <header class="topbar">
   <div class="topbar-inner">
-    <div class="brand">
-      <div class="brand-badge">노</div>
-      <div>
-        <div>노무사 2차 훈련실</div>
-      </div>
+    <div class="brand brand-icon-only" role="img" aria-label="노무사 2차 훈련실" title="노무사 2차 훈련실">
+      <div class="brand-badge"><svg class="hdr-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v3m-6 0h12M5 8l-3 6h6L5 8Zm14 0-3 6h6l-3-6ZM2 14a3 3 0 0 0 6 0m8 0a3 3 0 0 0 6 0M12 6v13m-5 2h10"/></svg></div>
     </div>
     <div class="top-actions">
-      <button id="gd-open" class="ghost" aria-label="AI 채점함">채점함</button><button id="hub-tools" class="ghost" aria-label="학습 도구 및 환경 설정">설정</button><button id="skin-open" class="ghost" aria-label="화면 스킨 환경설정">스킨</button><button id="tb-toggle" class="ghost" aria-pressed="false" title="태블릿 필기 화면">✍ 필기</button>
+      <button id="gd-open" class="ghost hdr-icon-btn" type="button" title="AI 채점함" aria-label="AI 채점함"><svg class="hdr-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="m8 14 2.5 2.5L16 11"/></svg><span id="gd-header-badge" class="hdr-count" hidden aria-hidden="true"></span></button><button id="hub-tools" class="ghost hdr-icon-btn" type="button" title="환경설정 및 학습 도구" aria-label="학습 도구 및 환경 설정"><svg class="hdr-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 2h2l.6 2.7 1.8.8 2.4-1.5 1.4 1.4-1.5 2.4.8 1.8 2.5.6v2l-2.5.6-.8 1.8 1.5 2.4-1.4 1.4-2.4-1.5-1.8.8L14 21h-2l-.6-2.7-1.8-.8-2.4 1.5-1.4-1.4 1.5-2.4-.8-1.8L2 12.6v-2l2.5-.6.8-1.8-1.5-2.4 1.4-1.4 2.4 1.5 1.8-.8L10 2h2Z" transform="translate(.5 .5)"/><circle cx="12" cy="12" r="3"/></svg></button><button id="skin-open" class="ghost hdr-icon-btn" type="button" title="화면 스킨" aria-label="화면 스킨 환경설정"><svg class="hdr-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 0 18h1.5a2 2 0 0 0 1.4-3.4 1.6 1.6 0 0 1 1.1-2.6h2.5a2.5 2.5 0 0 0 2.5-2.5A9.5 9.5 0 0 0 12 3Z"/><circle cx="7.5" cy="11" r=".75"/><circle cx="10" cy="7" r=".75"/><circle cx="15" cy="7.5" r=".75"/><circle cx="17.5" cy="11" r=".75"/></svg></button><button id="tb-toggle" class="ghost hdr-icon-btn" type="button" aria-pressed="false" title="필기장 열기" aria-label="필기장 열기"><svg class="hdr-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7"/><path d="m16 4 4 4M9 15l1-4L19 2l3 3-9 9-4 1Z"/></svg></button>
       <button class="ghost" id="btnDict" title="개념 사전 및 오답노트">📚 사전</button>
       <button class="ghost" id="btnAI" title="Gemini AI 설정"><span class="dot" id="aiDot"></span> AI</button>
       <button class="ghost" id="btnTheme" title="테마 전환" aria-label="테마 전환">🌓</button>
@@ -3129,7 +3144,7 @@ const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=
 function button(label,fn,cls='nr-btn'){let b=el('button',cls,label);b.type='button';b.onclick=fn;return b}
 function link(u,l='공식 원문 열기'){return u?'<a href="'+E(u)+'" target="_blank" rel="noopener noreferrer">'+E(l)+' ↗</a>':'<span class="nr-muted">공식 원문 링크 미수록</span>'}
 function status(){return data.laws.length+'개 조문 참조 · '+data.cases.length+'개 판례 자료 · 법령 본문 '+data.laws.filter(x=>x.text).length+'개 · '+storage}
-function mount(){if(layer)return;layer=el('div','nr-overlay');layer.hidden=true;layer.innerHTML='<section class="nr-dialog" role="dialog" aria-modal="true" aria-label="법령·판례 자료"><header class="nr-head"><div><small>노무사 2차 · 근거 자료실</small><h2 id="nr-title">법령·판례</h2></div><button type="button" class="nr-close" aria-label="닫기">×</button></header><div class="nr-nav"></div><div class="nr-body"></div></section>';document.body.appendChild(layer);layer.querySelector('.nr-close').onclick=close;layer.onclick=e=>{if(e.target===layer)close()};document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!layer.hidden){e.stopPropagation();close()}});let b=button('법령·판례',()=>open('search',{}),'nr-access');const target=document.querySelector('header .head-actions, header .header-actions, .top-actions, .app-actions');if(target)target.appendChild(b);else document.body.appendChild(b)}
+function mount(){if(layer)return;layer=el('div','nr-overlay');layer.hidden=true;layer.innerHTML='<section class="nr-dialog" role="dialog" aria-modal="true" aria-label="법령·판례 자료"><header class="nr-head"><div><small>노무사 2차 · 근거 자료실</small><h2 id="nr-title">법령·판례</h2></div><button type="button" class="nr-close" aria-label="닫기">×</button></header><div class="nr-nav"></div><div class="nr-body"></div></section>';document.body.appendChild(layer);layer.querySelector('.nr-close').onclick=close;layer.onclick=e=>{if(e.target===layer)close()};document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!layer.hidden){e.stopPropagation();close()}});let b=button('',()=>open('search',{}),'nr-access hdr-icon-btn');b.innerHTML='<svg class="hdr-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1Zm0 0v15M6 8h3m-3 4h3m6-4h3m-3 4h3"/></svg>';b.title='법령·판례 자료';b.setAttribute('aria-label','법령·판례 자료');const target=document.querySelector('header .head-actions, header .header-actions, .top-actions, .app-actions');if(target)target.appendChild(b);else document.body.appendChild(b)}
 let previousFocus;
 document.addEventListener('click',e=>{const a=e.target.closest?.('a[href]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||layer?.contains(a)||!a.closest('#pgCase,#pgGame,#pgHome,#pgRecall,#pgTrain'))return;const href=url(a.href);if(!href)return;const name=norm(a.textContent);let law=data.laws.find(l=>norm(l.name+l.section)===name&&l.sourceURL===href);if(!law){let ls=data.laws.filter(l=>l.sourceURL===href);if(ls.length===1)law=ls[0]}let cs=data.cases.filter(c=>c.sourceURL===href);let c=cs.find(c=>c.citation&&name.includes(norm(c.citation)))|| (cs.length===1?cs[0]:null);if(law||c){e.preventDefault();if(law)open('law',{},law.id);else open('case',{},c.id)}},true);
 
@@ -4413,7 +4428,7 @@ function gdRows(sorted=true){const out=gdD.jobs.map(j=>({type:j.kind,j,title:j.p
  for(const [id,r] of Object.entries(pkD.records)){const q=PK_MAP.get(id);if(!q||!['done','pending','failed'].includes(r.aiStatus)||archived.has(r.id))continue;
  out.push({type:'pk',j:{id:r.id,status:r.aiStatus==='pending'?'running':r.aiStatus,viewed:!!r.gdViewed,submitted:r.last,result:r.ai,error:r.aiError},title:q.title,subject:q.part,source:'pk-old',q,r})}
  return sorted?out.sort((a,b)=>(b.j.submitted||0)-(a.j.submitted||0)):out}
-function gdRefresh(){let newN=0,pending=0;for(const {j} of gdRows(false)){if(j.status==='done'&&!j.viewed)newN++;else if(j.status==='queued'||j.status==='running')pending++}const b=document.querySelector('#gd-open');if(b){const label='채점함'+(newN?' '+newN:pending?' · '+pending:''),aria='AI 채점함: 미확인 '+newN+'건, 진행 '+pending+'건';if(b.textContent!==label)b.textContent=label;if(b.getAttribute('aria-label')!==aria)b.setAttribute('aria-label',aria)}const n=document.querySelector('#gd-home-count'),txt='미확인 '+newN+' · 채점 중 '+pending;if(n&&n.textContent!==txt)n.textContent=txt;const o=document.querySelector('#gd-overlay');if(gdView==='list'&&o&&!o.hidden&&!document.activeElement?.closest?.('#gd-options,#gd-query,.ui-gd-filters,.ui-gd-actions'))gdDraw()}
+function gdRefresh(){let newN=0,pending=0;for(const {j} of gdRows(false)){if(j.status==='done'&&!j.viewed)newN++;else if(j.status==='queued'||j.status==='running')pending++}const b=document.querySelector('#gd-open');if(b){const aria='AI 채점함: 미확인 '+newN+'건, 진행 '+pending+'건',badge=b.querySelector('#gd-header-badge'),count=newN||pending;if(badge){badge.hidden=!count;badge.textContent=count>99?'99+':String(count);badge.dataset.state=newN?'done':'pending'}if(b.getAttribute('aria-label')!==aria)b.setAttribute('aria-label',aria);b.title=aria}const n=document.querySelector('#gd-home-count'),txt='미확인 '+newN+' · 채점 중 '+pending;if(n&&n.textContent!==txt)n.textContent=txt;const o=document.querySelector('#gd-overlay');if(gdView==='list'&&o&&!o.hidden&&!document.activeElement?.closest?.('#gd-options,#gd-query,.ui-gd-filters,.ui-gd-actions'))gdDraw()}
 
 function gdOpen(){const o=document.querySelector('#gd-overlay');if(!o)return;o.hidden=false;gdView='list';gdPage=1;gdDraw()}
 function gdClose(){const o=document.querySelector('#gd-overlay');if(o)o.hidden=true;gdView=null}
@@ -5505,7 +5520,7 @@ $('tools-toggle').onclick=()=>{finish();state.settings.toolsOpen=!state.settings
 for(const [id,name,label] of [['full','full','전체 화면'],['pen','pen','펜'],['eraser','eraser','일반 지우개'],['region','region','영역 지우개'],['undo','undo','실행 취소'],['redo','redo','다시 실행'],['clear','clear','현재 페이지 필기 전체 지우기'],['add','add','새 페이지'],['delete','clear','현재 페이지 삭제'],['prev','prev','이전 페이지'],['next','next','다음 페이지']])tbIcon(id,name,label);
 
 function fullscreen(on){finish();document.body.classList.toggle('tb-full',on);tbIcon('full',on?'shrink':'full',on?'전체 화면 끝':'전체 화면');$('full').setAttribute('aria-pressed',String(on));window.NomusaUI?.noteState(on);rect=null}
-function panel(on){if(!on){finish();fullscreen(false)}panelOpen=on;document.body.classList.toggle('tb-note-open',on);$('toggle').setAttribute('aria-pressed',String(on));$('toggle').textContent=on?'✍ 필기 닫기':'✍ 필기';if(on)render()}
+function panel(on){if(!on){finish();fullscreen(false)}panelOpen=on;document.body.classList.toggle('tb-note-open',on);$('toggle').setAttribute('aria-pressed',String(on));$('toggle').title=on?'필기장 닫기':'필기장 열기';$('toggle').setAttribute('aria-label',$('toggle').title);if(on)render()}
 $('toggle').addEventListener('click',()=>panel(!panelOpen));
 $('full').onclick=()=>fullscreen(!document.body.classList.contains('tb-full'));
 const onWide=e=>panel(e.matches);if(wide.addEventListener)wide.addEventListener('change',onWide);else wide.addListener(onWide);
