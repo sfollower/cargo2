@@ -71,6 +71,10 @@ def main():
     shutil.copyfile(PWA/'pwa.js',out/'pwa.js')
     shutil.copyfile(PWA/'manifest.webmanifest',out/'manifest.webmanifest')
     shutil.copytree(PWA/'icons',out/'icons',dirs_exist_ok=True)
+    shutil.copyfile(
+        ROOT / '법령판례_기초데이터.json',
+        out / '법령판례_기초데이터.json'
+    )
     version={'build':stamp,'version':label,'publishedAt':datetime.datetime.now(datetime.timezone.utc).isoformat(),'notes':args.notes}
     (out/'version.json').write_text(json.dumps(version,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     assets={'index.html':digest((out/'index.html').read_bytes()),f'pwa.js?build={stamp}':digest((out/'pwa.js').read_bytes()),'manifest.webmanifest':digest((out/'manifest.webmanifest').read_bytes())}
