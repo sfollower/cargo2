@@ -75,6 +75,9 @@ def main():
         ROOT / '법령판례_기초데이터.json',
         out / '법령판례_기초데이터.json'
     )
+    for name in ('reader.html','data.json','nomusa-cases.json','parser-worker.js','pdf-assets.json','THIRD_PARTY_LICENSES.txt'):
+        shutil.copyfile(ROOT/name,out/name)
+    (out/'app.html').write_text('<meta charset="utf-8"><meta http-equiv="refresh" content="0;url=./">',encoding='utf-8')
     version={'build':stamp,'version':label,'publishedAt':datetime.datetime.now(datetime.timezone.utc).isoformat(),'notes':args.notes}
     (out/'version.json').write_text(json.dumps(version,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     assets={'index.html':digest((out/'index.html').read_bytes()),f'pwa.js?build={stamp}':digest((out/'pwa.js').read_bytes()),'manifest.webmanifest':digest((out/'manifest.webmanifest').read_bytes())}
