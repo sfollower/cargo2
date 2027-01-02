@@ -261,6 +261,8 @@ input,select,textarea{color:var(--ink);background:var(--paper)}
 .lg-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:580px){.lm-books{grid-template-columns:1fr}.le-block p,.le-answer p,.le-gloss p,.lm-text{font-size:17px;line-height:1.85}.le-example,.le-choice{padding:9px}.lg-tabs .btn{font-size:12px;min-height:44px;padding:5px 3px}.lm-page .btn,.lm-reader .btn{min-height:44px}.le-term{padding:2px 1px}}
 
+
+.case-details{border:1px solid var(--line);padding:8px;margin:8px 0}.case-details summary{cursor:pointer;font-weight:bold;padding:4px}.case-problem,.case-model{border:1px solid var(--line);padding:10px;border-radius:8px;margin:8px 0;overflow-wrap:anywhere}.case-model h3{margin:0 0 8px}.case-answer-section{border-top:1px solid var(--line);padding:8px 0}.case-answer-section h4{margin:0 0 5px;font-size:1em}.case-answer-section p{margin:5px 0;line-height:1.65}.case-problem p{margin:8px 0;line-height:1.6}@media(max-width:600px){.case-view-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}.case-view-tabs .btn{font-size:12px}.case-model,.case-problem{padding:8px}}
 </style>
 <style>
 .p-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:0 0 18px}
@@ -295,6 +297,26 @@ input,select,textarea{color:var(--ink);background:var(--paper)}
 .lg-choice{font-size:clamp(10px,calc(var(--rl-reading-font) - 3px),34px)}
 @media(max-width:720px){.topbar{height:auto;min-height:62px;flex-wrap:wrap;gap:4px;padding-block:6px}.top-actions{min-width:0;flex:1 1 auto;flex-wrap:wrap;gap:4px;justify-content:flex-end}.rl-font-control button{min-width:40px;height:44px}.reader-tools{flex-wrap:wrap}.reader-tools .row{flex-wrap:wrap}}
 @media(max-width:400px){.top-actions{width:100%;justify-content:flex-start}.mobile-brand{flex:0 0 auto}.topbar{align-items:flex-start}.reader-tools .row{gap:4px}}
+</style>
+
+<style id="rl-case-core-style">
+.case-view-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:8px 0}
+.case-view-tabs .btn{justify-content:center;min-width:0;min-height:44px;padding:7px 4px;white-space:normal;font-size:14px}
+.case-brief{border:1px solid var(--line);border-radius:9px;padding:12px;margin:8px 0;background:var(--paper);overflow-wrap:anywhere;min-width:0}
+.case-brief-header{display:flex;flex-wrap:wrap;gap:4px;align-items:baseline;justify-content:space-between}
+.case-brief-header h3{font-size:1.03rem;margin:0;line-height:1.45}
+.case-core-text{font-size:var(--rl-reading-font,22px);line-height:1.72;overflow-wrap:anywhere;white-space:pre-wrap}
+.case-core-block{margin:8px 0}
+.case-core-block b,.case-diagram-node b{display:block;font-size:.83rem;color:var(--accent-text,var(--green));margin-bottom:3px}
+.case-core-block ul,.case-diagram-node ul{padding-left:1.1em;margin:3px 0}
+.case-core-block li+li,.case-diagram-node li+li{margin-top:.35em}
+.case-diagram{display:grid;gap:5px;margin:10px 0}
+.case-diagram-node{border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:8px 10px;min-width:0}
+.case-diagram-node.issue{background:var(--teal,var(--paper));border:1.5px solid var(--green)}
+.case-diagram-node.result{border:2px solid var(--green)}
+.case-diagram-arrow{text-align:center;font-size:20px;line-height:1;color:var(--ink);font-weight:bold}
+.case-brief-footer{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+@media(max-width:600px){.case-brief{padding:8px}.case-view-tabs .btn{font-size:13px}.case-core-block ul,.case-diagram-node ul{padding-left:1em}.case-diagram-node{padding:7px}.case-brief-footer .btn{flex:1 1 90px;justify-content:center}}
 </style>
 </head>
 <body><div class="shell"><aside id="sidebar" class="sidebar"></aside><div class="workspace"><header id="topbar" class="topbar"></header><main id="main" class="main" tabindex="-1"></main><footer class="footer">리딩랩 · 나에게 맞는 속도로, 더 깊이 이해하기</footer></div></div>
@@ -1218,7 +1240,7 @@ function pModalities(){let r=pRun,stats=P.events.filter(x=>x.kind==='modality');
 const pExamSets=DATA.pExamSets;
 function pExam(){let r=pRun;if(r?.kind!=='exam')return pCard('노무사·논리 수험 독해',pNote('교육용 가상 지문이며 판례나 현행 법조문을 인용한 것이 아닙니다. 개인 수험서를 붙여넣으면 선택한 틀로 분석할 수 있습니다.')+pSelect('pExamType',pExamSets.map((x,i)=>[i,x[0]]),0)+pBtn('exam-example','예시 지문 불러오기')+pBtn('source:exam','최근 독서 불러오기')+pText('pExamSrc','분석할 수험 지문',pExamSets[0][1])+pBtn('exam-start','독해 시작','primary'));let x=pExamSets[r.type];return pCard(x[0],r.phase==='read'?'<div class="p-reading">'+E(r.text)+'</div>'+pBtn('exam-hide','쟁점·목차 인출','primary'):r.phase==='answer'?x[2].split('|').map((n,i)=>'<label class="label">'+E(n)+'</label>'+pText('pExam'+i,n,'',2)).join('')+'<label class="label">한 문장 결론 또는 서술형 답안</label>'+pText('pExam4','내 답안')+pBtn('exam-check','대조 및 평가','primary'):'<div class="p-reading">'+E(r.text)+'</div>'+x[2].split('|').map((n,i)=>'<div class="note"><b>'+E(n)+'</b><p>내 답안: '+E(r.answers[i]||'미입력')+'</p>'+(r.text===x[1]?'<p>예시: '+E(x[3].split('|')[i])+'</p>':'')+'<label class="p-check"><input type="checkbox" data-p-exam="'+i+'"> 정확함</label></div>').join('')+'<p>결론: '+E(r.answers[4])+'</p>'+pNote(r.text===x[1]?'예시와 비교해 평가하세요.':'사용자 지문은 정답을 임의 생성하지 않습니다. 원문을 기준으로 평가하세요.')+pBtn('exam-save','학습 기록 저장','primary'))}
 // External casebank, loaded only inside exam reading. Existing records and storage keys remain unchanged.
-let caseBank=null,caseSubject='노동법1',caseQuery='',casePage=0,caseStatus='',caseBusy=false;
+let caseBank=null,caseSubject='노동법1',caseQuery='',casePage=0,caseStatus='',caseBusy=false,caseView='original';
 const caseSubjects=['노동법1','노동법2','행정쟁송법'];
 function validateCaseBank(d){
  if(!d||d.format!=='reading-lab-nomusa-cases'||d.version!==1||!Array.isArray(d.cases)||!d.cases.length)throw Error('노무사 판례 JSON 형식이 아닙니다.');
@@ -1233,21 +1255,54 @@ async function loadCaseBank(){
  finally{caseBusy=false;if(view==='pro2'&&pTab==='exam'&&!pRun)pBody()}
 }
 const caseDone=()=>new Set(P.events.filter(e=>e.kind==='case-reading').map(e=>e.caseId));
-function caseFiltered(){let q=caseQuery.trim().toLowerCase();return (caseBank||[]).filter(c=>c.subject===caseSubject&&(!q||[c.title,c.citation,c.unit,...(c.keywords||[])].some(t=>String(t).toLowerCase().includes(q))))}
+function caseCore(c){const x=c?.examCore;if(!x||typeof x.issue!=='string'||!Array.isArray(x.rules)||!x.rules.length||!x.rules.every(t=>typeof t==='string'&&t.trim()))return null;return {issue:x.issue,rules:x.rules,application:Array.isArray(x.application)?x.application.filter(t=>typeof t==='string'):[],exceptions:Array.isArray(x.exceptions)?x.exceptions.filter(t=>typeof t==='string'):[],method:typeof x.method==='string'?x.method:'핵심 자료'}}
+function caseFiltered(){let q=caseQuery.trim().toLowerCase();return (caseBank||[]).filter(c=> (caseSubject==='전체'||c.subject===caseSubject)&&(!q||[c.title,c.citation,c.unit,...(c.keywords||[]),...(caseCore(c)?.rules||[])].some(t=>String(t).toLowerCase().includes(q))))}
+const caseViews=[['original','원문 독해'],['study','사례연구'],['problem','문제풀이'],['core','핵심보기'],['diagram','도식화']];
+function caseViewTabs(){return '<div class="case-view-tabs" role="group" aria-label="판례 보기 방식">'+caseViews.map(([v,t])=>pBtn('case-mode:'+v,t,caseView===v?'primary':'')).join('')+'</div>'}
+function caseBlock(label,values,cls='case-core-block'){if(!values.length)return '';return '<div class="'+cls+'"><b>'+E(label)+'</b><ul class="case-core-text">'+values.map(v=>'<li>'+E(v)+'</li>').join('')+'</ul></div>'}
+function caseCoreContent(c,diagram=false){const x=caseCore(c);if(!x)return pNote('핵심 자료가 없습니다. 최신 nomusa-cases.json 파일을 연결하고 다시 불러오세요.')+pBtn('case-connect','데이터 연결');
+ const disclaimer=pNote(x.method+' · 판결 당시 법리 기준 · 판단 맥락과 변경법은 원문 확인');
+ if(!diagram)return caseBlock('핵심 법리·판단 근거',x.rules)+caseBlock('예외·유의점',x.exceptions)+caseBlock('사안 적용·결론',x.application)+disclaimer;
+ const nodes=[['쟁점',[x.issue],'issue'],['판단 기준·핵심 근거',x.rules,''],['예외·유의점',x.exceptions,''],['사안 적용·결론',x.application,'result']].filter(v=>v[1].length);
+ return '<div class="case-diagram">'+nodes.map(([label,vals,cls])=>caseBlock(label,vals,'case-diagram-node '+cls)).join('<div class="case-diagram-arrow" aria-hidden="true">↓</div>')+'</div>'+disclaimer}
+function caseStudyContent(c,brief=false){
+ const x=c.caseStudy;if(!x)return pNote('사례연구 자료가 없습니다. 최신 nomusa-cases.json 파일을 다시 연결하세요.')+pBtn('case-connect','데이터 연결');
+ const arr=v=>Array.isArray(v)?v:[];
+ const laws=arr(x.laws),study=arr(x.studyLawReferences),theory=arr(x.academicViews),opinions=arr(x.opinions);
+ if(brief)return caseBlock('사례요약',arr(x.summary).slice(0,1))+caseBlock('관련 법령',laws.length?laws.slice(0,3):study.slice(0,3).map(v=>v.reference));
+ return caseBlock('1. 관련 법령 · 판례 자료에 연결된 조문',laws.length?laws:[x.lawArea||'제공 자료의 판결 인용 조문 미확인'])+
+ caseBlock('학습 연결 조문 (제공 법령 저장본 · 판결 인용과 구분)',study.map(v=>v.reference+' '+v.title+' · 저장 '+v.asOf))+
+ (arr(x.lawSnapshots).length?'<details class="case-details"><summary>관련 조문 발췌 보기</summary>'+arr(x.lawSnapshots).map(v=>caseBlock(v.reference+' · '+v.asOf,[v.text])).join('')+'</details>':'')+
+ caseBlock('2. 사례요약',arr(x.summary))+pNote(x.factsNote||'')+
+ caseBlock('3. 핵심판례 · '+c.citation,arr(x.precedent))+caseBlock('예외·유의점',arr(x.exceptions))+caseBlock('사안 적용·결론',arr(x.application))+caseBlock('관련 판례',arr(x.relatedCases))+
+ '<div class="case-core-block"><b>4. 학설 및 견해</b>'+theory.map(t=>caseBlock(t.topic,t.views)+pNote('출처: '+t.source)+(typeof t.url==='string'&&/^https?:\/\//.test(t.url)?'<a href="'+E(t.url)+'" target="_blank" rel="noopener noreferrer">참고자료(온라인)</a>':'')).join('')+
+ (opinions.length?caseBlock('원문 견해·의견 발췌',opinions):'')+pNote(x.opinionNote||'')+caseBlock('답안 검토 관점',arr(x.reviewPerspectives))+'</div>';
+}
+function caseProblemContent(c,r=null){
+ const x=c.examProblem;if(!x)return pNote('문제풀이 자료가 없습니다. 최신 nomusa-cases.json 파일을 다시 연결하세요.')+pBtn('case-connect','데이터 연결');
+ const problem='<div class="case-problem"><b>'+E(x.type)+' · '+E(x.points)+'점 (연습)</b>'+caseBlock('사실관계',x.facts||[])+'<p>'+E(x.question)+'</p></div>';
+ if(!r)return problem;
+ return problem+'<label class="label" for="casePractice">내 답안 (선택)</label>'+pText('casePractice','목차 또는 답안을 작성해 보세요.',r.practiceDraft||'',5)+
+ pBtn('case-model',r.showModel?'모범답안 숨기기':'모범답안 보기','primary')+
+ (r.showModel?'<div class="case-model"><h3>수험 모범답안</h3>'+x.answer.map(s=>'<section class="case-answer-section"><h4>'+E(s.heading)+'</h4>'+s.paragraphs.map(t=>'<p>'+E(t)+'</p>').join('')+'</section>').join('')+caseBlock('핵심 키워드',x.keyTerms||[])+'</div>':'')+pNote(x.note);
+}
+function caseContent(c,r){return caseView==='study'?caseStudyContent(c,!r):caseView==='problem'?caseProblemContent(c,r):caseCoreContent(c,caseView==='diagram')}
+function caseBrief(c,done){return '<article class="case-brief"><div class="case-brief-header"><h3>'+E((done.has(c.id)?'✓ ':'')+c.title)+'</h3><span class="muted small">'+E(c.subject+' · '+c.citation)+'</span></div>'+caseContent(c,null)+'<div class="case-brief-footer">'+pBtn('case-open:'+c.id,'판례 열기','primary')+pBtn('case-original:'+c.id,'원문 독해')+'</div></article>'}
+
 function casePanel(){
  if(!caseBank)return pCard('노무사 핵심 판례 300선',pNote(caseStatus||'노동법1 · 노동법2 · 행정쟁송법 각 100개. 별도 JSON으로 오프라인 독해를 시작하세요.')+pBtn('case-load',caseBusy?'불러오는 중…':'판례 JSON 불러오기','primary')+pBtn('case-connect','파일 연결'));
- const done=caseDone(),f=caseFiltered(),pageCount=Math.max(1,Math.ceil(f.length/10));casePage=Math.min(casePage,pageCount-1);
+ const done=caseDone(),f=caseFiltered(),pageSize=caseView==='original'?10:5,pageCount=Math.max(1,Math.ceil(f.length/pageSize));casePage=Math.min(casePage,pageCount-1);
  return pCard('노무사 핵심 판례 300선',pNote('완료 '+caseBank.filter(c=>done.has(c.id)).length+' / '+caseBank.length+' · 판결 당시 법리 기준. 개정법 및 후속판례 확인 필요.')+
- '<div class="p-tabs">'+caseSubjects.map((s,i)=>pBtn('case-sub:'+i,s+' '+caseBank.filter(c=>c.subject===s).length,s===caseSubject?'primary':'')).join('')+'</div>'+
+ caseViewTabs()+'<div class="p-tabs">'+pBtn('case-sub:all','전체 '+caseBank.length,caseSubject==='전체'?'primary':'')+caseSubjects.map((s,i)=>pBtn('case-sub:'+i,s+' '+caseBank.filter(c=>c.subject===s).length,s===caseSubject?'primary':'')).join('')+'</div>'+
  '<label class="label" for="caseQuery">판례명·사건번호·키워드 검색</label><input id="caseQuery" type="search" value="'+E(caseQuery)+'" placeholder="예: 공정대표, 2023두37391" style="width:100%">'+pBtn('case-search','검색')+pBtn('case-random','무작위 읽기')+pBtn('case-load','JSON 새로고침')+
  '<p class="muted small">'+f.length+'건 · '+(casePage+1)+' / '+pageCount+'페이지</p>'+
- f.slice(casePage*10,casePage*10+10).map(c=>'<div style="border-top:1px solid var(--line,#aaa);padding:8px 0"><button type="button" class="btn" style="width:100%;text-align:left;white-space:normal" data-p="case-open:'+E(c.id)+'">'+(done.has(c.id)?'✓ ':'')+E(c.title)+'<span style="display:block;font-size:.82em;font-weight:normal">'+E(c.citation)+' · '+E(c.contentType||'')+'</span></button></div>').join('')+
+ f.slice(casePage*pageSize,casePage*pageSize+pageSize).map(c=>caseView==='original'?'<div style="border-top:1px solid var(--line,#aaa);padding:8px 0"><button type="button" class="btn" style="width:100%;text-align:left;white-space:normal" data-p="case-open:'+E(c.id)+'">'+(done.has(c.id)?'✓ ':'')+E(c.title)+'<span style="display:block;font-size:.82em;font-weight:normal">'+E(c.citation)+' · '+E(c.contentType||'')+'</span></button></div>':caseBrief(c,done)).join('')+
  (!f.length?pNote('검색 결과가 없습니다.'):'')+'<div class="p-tabs">'+(casePage>0?pBtn('case-page:-1','이전'):'')+(casePage+1<pageCount?pBtn('case-page:1','다음'):'')+'</div>');
 }
 function caseReading(r){
  const c=r.case,read='<div class="p-reading" style="white-space:pre-wrap;overflow-wrap:anywhere">'+E(c.text)+'</div>';
  const source=pNote((c.court||'')+' '+(c.decisionDate||'')+' · '+c.citation+' · '+c.source)+(c.sourceURL&&/^https:\/\/(www\.)?law\.go\.kr\//.test(c.sourceURL)?'<p><a href="'+E(c.sourceURL)+'" target="_blank" rel="noopener noreferrer">판결 원문(온라인)</a></p>':'');
- return pCard(c.subject+' · '+c.title,source+(r.phase==='read'?read+pBtn('case-hide','지문 숨기고 인출','primary'):r.phase==='answer'?c.questions.map((q,i)=>'<label class="label" for="caseAns'+i+'">'+E(q)+'</label>'+pText('caseAns'+i,'답안을 입력하세요','',3)).join('')+pBtn('case-check','원문 대조','primary'):read+c.questions.map((q,i)=>'<div class="note"><b>'+E(q)+'</b><p>'+E(r.answers[i]||'미입력')+'</p><label class="p-check"><input type="checkbox" data-case-correct="'+i+'"> 지문과 일치</label></div>').join('')+pNote('원문 근거와 비교하여 자기평가하세요. 자동 법률 채점이 아닙니다.')+pBtn('case-save','학습 완료 저장','primary'))+pBtn('case-back','판례 목록'));
+ return pCard(c.subject+' · '+c.title,source+(r.phase==='read'?caseViewTabs()+(caseView==='original'?read:caseContent(c,r))+pBtn('case-hide','지문 숨기고 인출','primary'):r.phase==='answer'?c.questions.map((q,i)=>'<label class="label" for="caseAns'+i+'">'+E(q)+'</label>'+pText('caseAns'+i,'답안을 입력하세요','',3)).join('')+pBtn('case-check','원문 대조','primary'):read+c.questions.map((q,i)=>'<div class="note"><b>'+E(q)+'</b><p>'+E(r.answers[i]||'미입력')+'</p><label class="p-check"><input type="checkbox" data-case-correct="'+i+'"> 지문과 일치</label></div>').join('')+pNote('원문 근거와 비교하여 자기평가하세요. 자동 법률 채점이 아닙니다.')+pBtn('case-save','학습 완료 저장','primary'))+pBtn('case-back','판례 목록'));
 }
 const oldExam=pExam;
 pExam=function(){if(pRun?.kind==='nomusa-case')return caseReading(pRun);return (pRun?.kind==='exam'?'':casePanel())+oldExam()};
@@ -1261,10 +1316,13 @@ try{
 if(a==='tab'){if(view!=='pro2'){pTab=v;navigate('pro2');return}pStop();pTab=v;pRun=null;pRender();return}
 if(a==='case-load'){await loadCaseBank();return}
 if(a==='case-connect'){window.RL_FILES.show();return}
-if(a==='case-sub'){caseSubject=caseSubjects[+v]||caseSubjects[0];caseQuery='';casePage=0;pBody();return}
+if(a==='case-model'&&r?.kind==='nomusa-case'){r.practiceDraft=$('#casePractice')?.value||'';r.showModel=!r.showModel;pBody();return}
+if(a==='case-mode'){if(!caseViews.some(x=>x[0]===v))return;if(r?.kind==='nomusa-case'&&caseView==='problem')r.practiceDraft=$('#casePractice')?.value||'';caseView=v;casePage=0;pBody();return}
+if(a==='case-sub'){caseSubject=v==='all'?'전체':caseSubjects[+v]||caseSubjects[0];caseQuery='';casePage=0;pBody();return}
 if(a==='case-search'){caseQuery=$('#caseQuery').value;casePage=0;pBody();return}
 if(a==='case-page'){casePage=Math.max(0,casePage+Number(v));pBody();return}
 if(a==='case-random'){let list=caseFiltered(),done=caseDone(),fresh=list.filter(c=>!done.has(c.id));if(fresh.length)list=fresh;caseOpen(list[Math.floor(Math.random()*list.length)]);return}
+if(a==='case-original'){caseView='original';caseOpen(caseBank?.find(c=>c.id===v));return}
 if(a==='case-open'){caseOpen(caseBank?.find(c=>c.id===v));return}
 if(a==='case-back'){pRun=null;pBody();return}
 if(a==='case-hide'&&r?.kind==='nomusa-case'){r.seconds=(Date.now()-r.start)/1000;r.phase='answer';pBody();return}
